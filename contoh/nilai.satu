@@ -11,7 +11,7 @@ fungsi predikat(angka):
         kembalikan "C"
 
 i = 0
-selama i < panjang(nama_nama):
+selama i < nama_nama.panjang():
     siswa = nama_nama[i]
     cetak(siswa, "mendapat", predikat(nilai[siswa]))
     i += 1

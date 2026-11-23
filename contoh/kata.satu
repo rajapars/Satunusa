@@ -1,0 +1,11 @@
+# Method pada teks dan daftar
+kalimat = "  satunusa itu mudah  "
+kata = kalimat.hapus_spasi().pisah(" ")
+cetak(kata.panjang(), "kata")
+untuk k dalam kata:
+    cetak(k.huruf_besar())
+
+angka = [5, 3, 8]
+angka.tambah(1)
+angka.urutkan()
+cetak(angka, "jumlah:", angka.jumlah())

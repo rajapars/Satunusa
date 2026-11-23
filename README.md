@@ -37,13 +37,27 @@ fungsi kuadrat(n):            # fungsi
 
 daftar = [1, 2, 3]            # daftar dan kamus
 kamus = {"a": 1}
+daftar.tambah(4)              # method: objek.nama(...)
+cetak("halo".huruf_besar(), daftar.panjang())
 ```
 
 Nilai: `Benar`, `Salah`, `Kosong`. Operator: `+ - * / // % **`, `== != < > <= >=`,
 `dan atau bukan dalam`.
 
-Fungsi bawaan: `cetak masukan panjang rentang teks bulat desimal tambah mutlak
-maksimum minimum jumlah urutkan jenis`.
+Fungsi bawaan (nilai yang berdiri sendiri): `cetak masukan rentang teks bulat desimal
+maksimum minimum jenis`.
+
+Method (operasi milik sebuah nilai, ditulis `nilai.nama(...)` dan boleh dirangkai):
+
+| Jenis | Method |
+|---|---|
+| daftar | `panjang tambah sisipkan hapus ambil urutkan terurut balik jumlah posisi hitung salin` |
+| teks | `panjang huruf_besar huruf_kecil hapus_spasi pisah gabung ganti mulai_dengan akhir_dengan hitung` |
+| kamus | `panjang kunci nilai ambil hapus` |
+| angka | `mutlak bulatkan` |
+
+`urutkan()` dan `balik()` mengubah daftar itu sendiri (seperti Python); pakai `terurut()`
+untuk mendapat salinan yang sudah urut.
 
 ## Struktur
 

@@ -73,6 +73,14 @@ class Indeks:
     baris: int
 
 
+@dataclass
+class PanggilMethod:
+    objek: object
+    nama: str
+    argumen: list
+    baris: int
+
+
 # ----------------------------------------------------------------------------
 # Node pernyataan
 # ----------------------------------------------------------------------------
@@ -440,21 +448,35 @@ class Parser:
             return Biner("**", kiri, self.ekspr_unari(), t.baris)  # asosiatif kanan
         return kiri
 
+    def daftar_argumen(self, konteks):
+        """Membaca argumen sampai ')' (tanda '(' sudah dibaca)."""
+        argumen = []
+        if not self.adalah_op(")"):
+            while True:
+                argumen.append(self.ekspresi())
+                if self.adalah_op(","):
+                    self.maju()
+                    continue
+                break
+        self.harap_op(")", konteks)
+        return argumen
+
     def ekspr_pascafiks(self):
         ekspr = self.primer()
         while True:
             if self.adalah_op("("):
                 t = self.maju()
-                argumen = []
-                if not self.adalah_op(")"):
-                    while True:
-                        argumen.append(self.ekspresi())
-                        if self.adalah_op(","):
-                            self.maju()
-                            continue
-                        break
-                self.harap_op(")", "untuk menutup pemanggilan fungsi")
+                argumen = self.daftar_argumen("untuk menutup pemanggilan fungsi")
                 ekspr = Panggil(ekspr, argumen, t.baris)
+            elif self.adalah_op("."):
+                t = self.maju()
+                nama = self.harap_nama("method setelah tanda '.'")
+                if not self.adalah_op("("):
+                    self.galat(f"Method '{nama.nilai}' harus dipanggil dengan tanda ( ), "
+                               f"misalnya: objek.{nama.nilai}()")
+                self.maju()
+                argumen = self.daftar_argumen(f"untuk menutup pemanggilan method '{nama.nilai}'")
+                ekspr = PanggilMethod(ekspr, nama.nilai, argumen, t.baris)
             elif self.adalah_op("["):
                 t = self.maju()
                 indeks = self.ekspresi()

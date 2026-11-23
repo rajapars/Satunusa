@@ -46,7 +46,7 @@ class UjiProgram(unittest.TestCase):
         self.cek(kode, "120\n")
 
     def test_daftar(self):
-        self.cek("a = [3, 1, 2]\ntambah(a, 9)\na[0] = 7\ncetak(urutkan(a), panjang(a))\n",
+        self.cek("a = [3, 1, 2]\na.tambah(9)\na[0] = 7\na.urutkan()\ncetak(a, a.panjang())\n",
                  "[1, 2, 7, 9] 4\n")
 
     def test_kamus(self):
@@ -65,7 +65,7 @@ class UjiProgram(unittest.TestCase):
         self.cek('cetak("a" * 3, "halo"[1], "x" + teks(5))', "aaa a x5\n")
 
     def test_komentar_dan_kurung_multibaris(self):
-        self.cek("a = [1,\n     2,  # dua\n     3]\ncetak(jumlah(a))\n", "6\n")
+        self.cek("a = [1,\n     2,  # dua\n     3]\ncetak(a.jumlah())\n", "6\n")
 
 
 class UjiError(unittest.TestCase):
@@ -100,6 +100,51 @@ class UjiError(unittest.TestCase):
             jalankan("a = 1\nb = 2\ncetak(c)")
         except KesalahanJalan as e:
             self.assertEqual(e.baris, 3)
+
+
+class UjiMethod(unittest.TestCase):
+    def cek(self, kode, diharapkan):
+        self.assertEqual(jalankan(kode), diharapkan)
+
+    def galat(self, kode, jenis, pola):
+        with self.assertRaisesRegex(jenis, pola):
+            jalankan(kode)
+
+    def test_method_daftar(self):
+        kode = ("a = [5, 3, 8]\na.sisipkan(0, 1)\na.hapus(3)\nb = a.terurut()\nx = a.ambil()\n"
+                "cetak(a, b, x, a.posisi(5), [1, 1, 2].hitung(1), a.salin() == a)\n"
+                "a.balik()\ncetak(a)\n")
+        self.cek(kode, "[1, 5] [1, 5, 8] 8 1 2 Benar\n[5, 1]\n")
+
+    def test_method_teks(self):
+        kode = ('cetak("  Halo  ".hapus_spasi().huruf_kecil(), "a,b,c".pisah(",").panjang())\n'
+                'cetak(", ".gabung(["a", "b"]), "aXb".ganti("X", "-"), "halo".mulai_dengan("ha"),\n'
+                '      "halo".akhir_dengan("x"), "banana".hitung("an"), "a b  c".pisah())\n')
+        self.cek(kode, 'halo 3\na, b a-b Benar Salah 2 ["a", "b", "c"]\n')
+
+    def test_method_kamus(self):
+        kode = ('k = {"a": 1, "b": 2}\ncetak(k.kunci(), k.nilai(), k.ambil("z", 0), k.ambil("z"))\n'
+                'cetak(k.hapus("a"), k.panjang(), k)\n')
+        self.cek(kode, '["a", "b"] [1, 2] 0 Kosong\n1 1 {"b": 2}\n')
+
+    def test_method_angka(self):
+        self.cek("cetak((-5).mutlak(), 3.14159.bulatkan(2), 2.7.bulatkan())", "5 3.14 3\n")
+
+    def test_method_dirangkai_pada_hasil_indeks(self):
+        self.cek('nama = ["budi", "ani"]\ncetak(nama[0].huruf_besar())', "BUDI\n")
+
+    def test_error_method(self):
+        self.galat("[1].tambh(2)", KesalahanJalan, "Maksud kamu 'tambah'")
+        self.galat("5.panjang()", KesalahanJalan, "Angka tidak punya method 'panjang'")
+        self.galat("Kosong.tambah(1)", KesalahanJalan, "tidak punya method apa pun")
+        self.galat("[1].tambah()", KesalahanJalan, "membutuhkan 1 argumen, tetapi diberi 0")
+        self.galat("[1].hapus(5)", KesalahanJalan, "tidak ada di daftar")
+        self.galat("[].ambil()", KesalahanJalan, "daftar yang kosong")
+        self.galat('", ".gabung([1, 2])', KesalahanJalan, "teks semua")
+        self.galat("[1, \"a\"].urutkan()", KesalahanJalan, "jenis nilai berbeda")
+        self.galat("a = [1]\na.tambah", KesalahanSintaks, "harus dipanggil dengan tanda")
+        self.galat("cetak(panjang([1]))", KesalahanJalan, "berupa method")
+        self.galat("a = [1]\ntambah(a, 2)", KesalahanJalan, "daftar.tambah")
 
 
 if __name__ == "__main__":

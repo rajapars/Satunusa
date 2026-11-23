@@ -3,6 +3,9 @@
 Nilai Satunusa dipetakan ke nilai Python:
     angka -> int/float, teks -> str, Benar/Salah -> bool, Kosong -> None,
     daftar -> list, kamus -> dict.
+
+Fungsi bawaan (cetak, rentang, teks, ...) ada di BAWAAN; operasi milik daftar, teks,
+kamus, dan angka ada di METHOD dan dipanggil dengan objek.nama(...).
 """
 import difflib
 import operator
@@ -120,13 +123,6 @@ def _masukan(pesan=""):
     return input(tampilkan(pesan))
 
 
-def _panjang(x):
-    if isinstance(x, (str, list, dict)):
-        return len(x)
-    raise GalatBawaan(f"panjang() hanya bisa dipakai pada teks, daftar, atau kamus, "
-                      f"bukan {nama_tipe(x)}")
-
-
 def _rentang(*arg):
     if not 1 <= len(arg) <= 3 or not all(isinstance(a, int) and not isinstance(a, bool) for a in arg):
         raise GalatBawaan("rentang() butuh 1 sampai 3 bilangan bulat: rentang(akhir), "
@@ -158,18 +154,6 @@ def _desimal(x):
     raise GalatBawaan(f"Tidak bisa mengubah {tampilkan(x, True)} menjadi bilangan desimal")
 
 
-def _tambah(daftar, nilai):
-    if not isinstance(daftar, list):
-        raise GalatBawaan(f"tambah() butuh daftar di argumen pertama, bukan {nama_tipe(daftar)}")
-    daftar.append(nilai)
-
-
-def _mutlak(x):
-    if isinstance(x, (int, float)) and not isinstance(x, bool):
-        return abs(x)
-    raise GalatBawaan(f"mutlak() hanya bisa dipakai pada angka, bukan {nama_tipe(x)}")
-
-
 def _kumpulan(nama, arg):
     nilai = list(arg[0]) if len(arg) == 1 and isinstance(arg[0], list) else list(arg)
     if not nilai:
@@ -191,29 +175,241 @@ def _minimum(*arg):
         raise GalatBawaan("minimum() tidak bisa membandingkan jenis nilai yang berbeda")
 
 
-def _jumlah(daftar):
-    if not isinstance(daftar, list):
-        raise GalatBawaan(f"jumlah() butuh daftar, bukan {nama_tipe(daftar)}")
+# ----------------------------------------------------------------------------
+# Method: operasi milik sebuah nilai, dipanggil dengan objek.nama(...)
+# ----------------------------------------------------------------------------
+
+METHOD = {"daftar": {}, "teks": {}, "kamus": {}, "angka": {}}
+
+
+def method(jenis, nama, min_arg=0, max_arg=None):
+    """Mendaftarkan method; fungsinya menerima (objek, *argumen)."""
+    def hias(fn):
+        METHOD[jenis][nama] = (fn, min_arg, min_arg if max_arg is None else max_arg)
+        return fn
+    return hias
+
+
+def _cek_bulat(x, nama):
+    if not isinstance(x, int) or isinstance(x, bool):
+        raise GalatBawaan(f"{nama}() butuh bilangan bulat, bukan {nama_tipe(x)}")
+
+
+def _cek_teks(x, nama):
+    if not isinstance(x, str):
+        raise GalatBawaan(f"{nama}() butuh teks, bukan {nama_tipe(x)}")
+
+
+def _cek_kunci(x):
+    if isinstance(x, (list, dict)):
+        raise GalatBawaan("Kunci kamus tidak boleh berupa daftar atau kamus")
+
+
+# --- daftar -----------------------------------------------------------------
+@method("daftar", "panjang")
+def _d_panjang(d):
+    return len(d)
+
+
+@method("daftar", "tambah", 1)
+def _d_tambah(d, x):
+    d.append(x)
+
+
+@method("daftar", "sisipkan", 2)
+def _d_sisipkan(d, i, x):
+    _cek_bulat(i, "sisipkan")
+    d.insert(i, x)
+
+
+@method("daftar", "hapus", 1)
+def _d_hapus(d, x):
     try:
-        return sum(daftar)
-    except TypeError:
-        raise GalatBawaan("jumlah() hanya bisa menjumlahkan daftar yang isinya angka semua")
+        d.remove(x)
+    except ValueError:
+        raise GalatBawaan(f"Nilai {tampilkan(x, True)} tidak ada di daftar, jadi tidak bisa dihapus")
 
 
-def _urutkan(daftar):
-    if not isinstance(daftar, list):
-        raise GalatBawaan(f"urutkan() butuh daftar, bukan {nama_tipe(daftar)}")
+@method("daftar", "ambil", 0, 1)
+def _d_ambil(d, i=-1):
+    _cek_bulat(i, "ambil")
+    if not d:
+        raise GalatBawaan("Tidak bisa mengambil unsur dari daftar yang kosong")
     try:
-        return sorted(daftar)
-    except TypeError:
-        raise GalatBawaan("urutkan() tidak bisa mengurutkan daftar berisi jenis nilai yang berbeda")
+        return d.pop(i)
+    except IndexError:
+        raise GalatBawaan(f"Indeks {i} di luar jangkauan: daftar ini berisi {len(d)} unsur")
 
+
+@method("daftar", "urutkan")
+def _d_urutkan(d):
+    try:
+        d.sort()
+    except TypeError:
+        raise GalatBawaan("Tidak bisa mengurutkan daftar yang berisi jenis nilai berbeda")
+
+
+@method("daftar", "terurut")
+def _d_terurut(d):
+    try:
+        return sorted(d)
+    except TypeError:
+        raise GalatBawaan("Tidak bisa mengurutkan daftar yang berisi jenis nilai berbeda")
+
+
+@method("daftar", "balik")
+def _d_balik(d):
+    d.reverse()
+
+
+@method("daftar", "jumlah")
+def _d_jumlah(d):
+    try:
+        return sum(d)
+    except TypeError:
+        raise GalatBawaan("jumlah() hanya bisa dipakai pada daftar yang isinya angka semua")
+
+
+@method("daftar", "posisi", 1)
+def _d_posisi(d, x):
+    try:
+        return d.index(x)
+    except ValueError:
+        raise GalatBawaan(f"Nilai {tampilkan(x, True)} tidak ada di daftar")
+
+
+@method("daftar", "hitung", 1)
+def _d_hitung(d, x):
+    return d.count(x)
+
+
+@method("daftar", "salin")
+def _d_salin(d):
+    return list(d)
+
+
+# --- teks -------------------------------------------------------------------
+@method("teks", "panjang")
+def _t_panjang(s):
+    return len(s)
+
+
+@method("teks", "huruf_besar")
+def _t_huruf_besar(s):
+    return s.upper()
+
+
+@method("teks", "huruf_kecil")
+def _t_huruf_kecil(s):
+    return s.lower()
+
+
+@method("teks", "hapus_spasi")
+def _t_hapus_spasi(s):
+    return s.strip()
+
+
+@method("teks", "pisah", 0, 1)
+def _t_pisah(s, pemisah=None):
+    if pemisah is None:
+        return s.split()
+    _cek_teks(pemisah, "pisah")
+    if pemisah == "":
+        raise GalatBawaan("Pemisah pada pisah() tidak boleh teks kosong")
+    return s.split(pemisah)
+
+
+@method("teks", "gabung", 1)
+def _t_gabung(s, daftar):
+    if not isinstance(daftar, list) or not all(isinstance(x, str) for x in daftar):
+        raise GalatBawaan("gabung() butuh daftar yang isinya teks semua "
+                          "(ubah angka dengan teks(...) dulu)")
+    return s.join(daftar)
+
+
+@method("teks", "ganti", 2)
+def _t_ganti(s, lama, baru):
+    _cek_teks(lama, "ganti")
+    _cek_teks(baru, "ganti")
+    return s.replace(lama, baru)
+
+
+@method("teks", "mulai_dengan", 1)
+def _t_mulai_dengan(s, awalan):
+    _cek_teks(awalan, "mulai_dengan")
+    return s.startswith(awalan)
+
+
+@method("teks", "akhir_dengan", 1)
+def _t_akhir_dengan(s, akhiran):
+    _cek_teks(akhiran, "akhir_dengan")
+    return s.endswith(akhiran)
+
+
+@method("teks", "hitung", 1)
+def _t_hitung(s, bagian):
+    _cek_teks(bagian, "hitung")
+    return s.count(bagian)
+
+
+# --- kamus ------------------------------------------------------------------
+@method("kamus", "panjang")
+def _k_panjang(k):
+    return len(k)
+
+
+@method("kamus", "kunci")
+def _k_kunci(k):
+    return list(k.keys())
+
+
+@method("kamus", "nilai")
+def _k_nilai(k):
+    return list(k.values())
+
+
+@method("kamus", "ambil", 1, 2)
+def _k_ambil(k, kunci, bawaan=None):
+    _cek_kunci(kunci)
+    return k.get(kunci, bawaan)
+
+
+@method("kamus", "hapus", 1)
+def _k_hapus(k, kunci):
+    _cek_kunci(kunci)
+    try:
+        return k.pop(kunci)
+    except KeyError:
+        raise GalatBawaan(f"Kunci {tampilkan(kunci, True)} tidak ada di kamus")
+
+
+# --- angka ------------------------------------------------------------------
+@method("angka", "mutlak")
+def _a_mutlak(x):
+    return abs(x)
+
+
+@method("angka", "bulatkan", 0, 1)
+def _a_bulatkan(x, digit=0):
+    _cek_bulat(digit, "bulatkan")
+    try:
+        return round(x) if digit == 0 else round(x, digit)
+    except (OverflowError, ValueError):
+        raise GalatBawaan("Nilai ini tidak bisa dibulatkan")
+
+
+HINT_FUNGSI_LAMA = {
+    "panjang": "daftar.panjang(), teks.panjang(), atau kamus.panjang()",
+    "tambah": "daftar.tambah(nilai)",
+    "urutkan": "daftar.urutkan()",
+    "jumlah": "daftar.jumlah()",
+    "mutlak": "angka.mutlak()",
+}
 
 BAWAAN = {
-    "cetak": _cetak, "masukan": _masukan, "panjang": _panjang, "rentang": _rentang,
-    "teks": _teks, "bulat": _bulat, "desimal": _desimal, "tambah": _tambah,
-    "mutlak": _mutlak, "maksimum": _maksimum, "minimum": _minimum, "jumlah": _jumlah,
-    "urutkan": _urutkan, "jenis": nama_tipe,
+    "cetak": _cetak, "masukan": _masukan, "rentang": _rentang, "teks": _teks,
+    "bulat": _bulat, "desimal": _desimal, "maksimum": _maksimum, "minimum": _minimum,
+    "jenis": nama_tipe,
 }
 
 # ----------------------------------------------------------------------------
@@ -352,6 +548,8 @@ class Interpreter:
         if not saran:
             saran = difflib.get_close_matches(nama, kandidat, n=1, cutoff=0.7)
         pesan = f"Nama '{nama}' belum didefinisikan."
+        if nama in HINT_FUNGSI_LAMA:
+            return pesan + f" Di Satunusa '{nama}' berupa method, tulis misalnya: {HINT_FUNGSI_LAMA[nama]}"
         if saran:
             pesan += f" Maksud kamu '{saran[0]}'?"
         return pesan
@@ -473,6 +671,32 @@ class Interpreter:
         nama = n.fungsi.nama if isinstance(n.fungsi, Nama) else nama_tipe(fn)
         raise KesalahanJalan(f"'{nama}' adalah {nama_tipe(fn)}, bukan fungsi, "
                              "jadi tidak bisa dipanggil dengan tanda ( )", n.baris)
+
+    def _hit_PanggilMethod(self, n, env):
+        objek = self.hitung(n.objek, env)
+        argumen = [self.hitung(a, env) for a in n.argumen]
+        jenis = nama_tipe(objek)
+        tabel = METHOD.get(jenis)
+        if tabel is None:
+            raise KesalahanJalan(f"{jenis} tidak punya method apa pun, "
+                                 f"jadi '.{n.nama}()' tidak bisa dipakai", n.baris)
+        if n.nama not in tabel:
+            saran = difflib.get_close_matches(n.nama, tabel, n=1, cutoff=0.6)
+            pesan = f"{jenis.capitalize()} tidak punya method '{n.nama}'."
+            if saran:
+                pesan += f" Maksud kamu '{saran[0]}'?"
+            else:
+                pesan += " Method yang tersedia: " + ", ".join(sorted(tabel)) + "."
+            raise KesalahanJalan(pesan, n.baris)
+        fn, minimal, maksimal = tabel[n.nama]
+        if not minimal <= len(argumen) <= maksimal:
+            butuh = f"{minimal}" if minimal == maksimal else f"{minimal} sampai {maksimal}"
+            raise KesalahanJalan(f"Method '{n.nama}' pada {jenis} membutuhkan {butuh} argumen, "
+                                 f"tetapi diberi {len(argumen)}", n.baris)
+        try:
+            return fn(objek, *argumen)
+        except GalatBawaan as e:
+            raise KesalahanJalan(str(e), n.baris)
 
     def _panggil_pengguna(self, fn, argumen, baris):
         if len(argumen) != len(fn.param):

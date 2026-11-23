@@ -1,0 +1,17 @@
+# Daftar, kamus, perulangan selama, dan fungsi
+nilai = {"Budi": 80, "Ani": 95, "Citra": 70}
+nama_nama = ["Budi", "Ani", "Citra"]
+
+fungsi predikat(angka):
+    jika angka >= 90:
+        kembalikan "A"
+    lajika angka >= 75:
+        kembalikan "B"
+    lain:
+        kembalikan "C"
+
+i = 0
+selama i < panjang(nama_nama):
+    siswa = nama_nama[i]
+    cetak(siswa, "mendapat", predikat(nilai[siswa]))
+    i += 1

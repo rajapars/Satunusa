@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "satunusa"
+version = "0.1.0"
+description = "Satunusa: bahasa pemrograman edukasi berbahasa Indonesia dengan syntax ala Python"
+requires-python = ">=3.9"
+
+[project.scripts]
+satunusa = "satunusa.cli:main"
+
+[tool.setuptools]
+packages = ["satunusa"]

@@ -1,0 +1,5 @@
+# Teks f: ekspresi apa pun boleh ditulis di dalam { }
+nama = masukan("Siapa namamu? ")
+umur = bulat(masukan("Berapa umurmu? "))
+cetak(f"Halo {nama.huruf_besar()}! Tahun depan umurmu {umur + 1}.")
+cetak(f"{{contoh}} tanda kurung kurawal ditulis dobel")

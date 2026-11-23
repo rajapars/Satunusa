@@ -39,7 +39,12 @@ daftar = [1, 2, 3]            # daftar dan kamus
 kamus = {"a": 1}
 daftar.tambah(4)              # method: objek.nama(...)
 cetak("halo".huruf_besar(), daftar.panjang())
+cetak(f"Halo {nama}, umurmu {umur + 1}")   # teks f: ekspresi di dalam { }
 ```
+
+Teks f: `f"Halo {nama}"`. Isi `{ }` boleh ekspresi apa pun (hitungan, pemanggilan fungsi,
+method). Tulis `{{` dan `}}` untuk menampilkan kurung kurawal. Format seperti `{x:.2f}`
+belum didukung; pakai `{x.bulatkan(2)}`.
 
 Nilai: `Benar`, `Salah`, `Kosong`. Operator: `+ - * / // % **`, `== != < > <= >=`,
 `dan atau bukan dalam`.

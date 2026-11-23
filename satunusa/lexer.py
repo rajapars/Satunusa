@@ -39,12 +39,82 @@ class KesalahanSintaks(Exception):
         self.pesan, self.baris, self.kolom = pesan, baris, kolom
 
 
-def tokenisasi(kode: str) -> list[Token]:
+def _akhir_ekspresi(teks, awal, no):
+    """Mencari '}' penutup untuk ekspresi di dalam teks f (awal = indeks sesudah '{')."""
+    n, j, kedalaman = len(teks), awal, 0
+    while j < n:
+        c = teks[j]
+        if c in "\"'":  # lewati teks di dalam ekspresi
+            k = j + 1
+            while k < n and teks[k] != c:
+                k += 2 if teks[k] == "\\" else 1
+            if k >= n:
+                raise KesalahanSintaks("Teks di dalam { } tidak ditutup", no, j + 1)
+            j = k + 1
+            continue
+        if c in "([{":
+            kedalaman += 1
+        elif c in ")]":
+            kedalaman -= 1
+        elif c == "}":
+            if kedalaman == 0:
+                return j
+            kedalaman -= 1
+        elif c == ":" and kedalaman == 0:
+            raise KesalahanSintaks(
+                "Format seperti {x:.2f} belum didukung di teks f. "
+                "Untuk membulatkan pakai {x.bulatkan(2)}", no, j + 1)
+        j += 1
+    raise KesalahanSintaks("Tanda '{' di dalam teks f tidak ditutup dengan '}'", no, awal)
+
+
+def _baca_teks_f(teks, mulai, no):
+    """Membaca f"..." dari tanda kutip pembuka teks[mulai].
+
+    Mengembalikan (bagian, indeks_setelah_kutip_penutup). Bagian berupa str (teks biasa)
+    atau tuple (sumber_ekspresi, kolom_awal) untuk isi { }.
+    """
+    kutip, n = teks[mulai], len(teks)
+    bagian, buf, j = [], [], mulai + 1
+    while j < n and teks[j] != kutip:
+        c = teks[j]
+        if c == "\\" and j + 1 < n:
+            buf.append(ESCAPE.get(teks[j + 1], teks[j + 1]))
+            j += 2
+        elif c == "{":
+            if j + 1 < n and teks[j + 1] == "{":
+                buf.append("{")
+                j += 2
+                continue
+            if buf:
+                bagian.append("".join(buf))
+                buf = []
+            akhir = _akhir_ekspresi(teks, j + 1, no)
+            bagian.append((teks[j + 1:akhir], j + 2))  # kolom 1-based karakter pertama
+            j = akhir + 1
+        elif c == "}":
+            if j + 1 < n and teks[j + 1] == "}":
+                buf.append("}")
+                j += 2
+            else:
+                raise KesalahanSintaks(
+                    "Tanda '}' tunggal di dalam teks f; tulis '}}' untuk menampilkan '}'", no, j + 1)
+        else:
+            buf.append(c)
+            j += 1
+    if j >= n:
+        raise KesalahanSintaks(f"Teks f diawali {kutip} tetapi tidak ditutup dengan {kutip}", no, mulai)
+    if buf:
+        bagian.append("".join(buf))
+    return bagian, j + 1
+
+
+def tokenisasi(kode: str, baris_awal: int = 1, kolom_offset: int = 0) -> list[Token]:
     tokens: list[Token] = []
     tumpukan = [0]   # tumpukan level indentasi
     kurung = 0       # kedalaman kurung; baru baris di dalam kurung diabaikan
 
-    for no, teks in enumerate(kode.split("\n"), start=1):
+    for no, teks in enumerate(kode.split("\n"), start=baris_awal):
         teks = teks.rstrip("\r")
         n = len(teks)
         i = 0
@@ -71,7 +141,7 @@ def tokenisasi(kode: str) -> list[Token]:
         # --- 2. Token di dalam baris ---
         while i < n:
             c = teks[i]
-            kol = i + 1
+            kol = i + 1 + kolom_offset
 
             if c == " ":
                 i += 1
@@ -96,9 +166,13 @@ def tokenisasi(kode: str) -> list[Token]:
                 while j < n and (teks[j].isalnum() or teks[j] == "_"):
                     j += 1
                 kata = teks[i:j]
-                jenis = "KATA_KUNCI" if kata in KATA_KUNCI else "NAMA"
-                tokens.append(Token(jenis, kata, no, kol))
-                i = j
+                if kata == "f" and j < n and teks[j] in "\"'":  # teks f: f"Halo {nama}"
+                    bagian, i = _baca_teks_f(teks, j, no)
+                    tokens.append(Token("FSTRING", bagian, no, kol))
+                else:
+                    jenis = "KATA_KUNCI" if kata in KATA_KUNCI else "NAMA"
+                    tokens.append(Token(jenis, kata, no, kol))
+                    i = j
             elif c in "\"'":
                 j, buf = i + 1, []
                 while j < n and teks[j] != c:
@@ -130,12 +204,12 @@ def tokenisasi(kode: str) -> list[Token]:
 
         # --- 3. Akhir baris -> NEWLINE (kecuali masih di dalam kurung) ---
         if kurung == 0 and tokens and tokens[-1].jenis not in ("NEWLINE", "INDENT", "DEDENT"):
-            tokens.append(Token("NEWLINE", None, no, n + 1))
+            tokens.append(Token("NEWLINE", None, no, n + 1 + kolom_offset))
 
     if kurung > 0:
-        raise KesalahanSintaks("Ada tanda kurung yang belum ditutup", len(kode.split("\n")), 1)
+        raise KesalahanSintaks("Ada tanda kurung yang belum ditutup", (baris_awal + len(kode.split("\n")) - 1), 1)
 
-    akhir = len(kode.split("\n"))
+    akhir = (baris_awal + len(kode.split("\n")) - 1)
     while len(tumpukan) > 1:
         tumpukan.pop()
         tokens.append(Token("DEDENT", None, akhir, 1))

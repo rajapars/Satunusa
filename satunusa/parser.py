@@ -74,6 +74,12 @@ class Indeks:
 
 
 @dataclass
+class Interpolasi:
+    bagian: list  # str atau node ekspresi
+    baris: int
+
+
+@dataclass
 class PanggilMethod:
     objek: object
     nama: str
@@ -171,6 +177,8 @@ def deskripsi(tok):
         return "akhir blok"
     if tok.jenis == "STRING":
         return f"teks {tok.nilai!r}"
+    if tok.jenis == "FSTRING":
+        return "teks f"
     return f"'{tok.nilai}'"
 
 
@@ -485,6 +493,27 @@ class Parser:
             else:
                 return ekspr
 
+    def urai_bagian_f(self, sumber, kolom, tok):
+        isi = sumber.strip()
+        if not isi:
+            raise KesalahanSintaks("Tanda { } di teks f kosong; tulis ekspresi di dalamnya, "
+                                   "misalnya {nama}", tok.baris, kolom)
+        awal_kosong = len(sumber) - len(sumber.lstrip())
+        sub = Parser(tokenisasi(isi, tok.baris, kolom - 1 + awal_kosong))
+        ekspr = sub.ekspresi()
+        if sub.sekarang.jenis not in ("NEWLINE", "EOF"):
+            sub.galat(f"Ada {deskripsi(sub.sekarang)} yang tidak diharapkan di dalam { '{ }' }")
+        return ekspr
+
+    def bangun_interpolasi(self, tok):
+        bagian = []
+        for b in tok.nilai:
+            if isinstance(b, str):
+                bagian.append(b)
+            else:
+                bagian.append(self.urai_bagian_f(b[0], b[1], tok))
+        return Interpolasi(bagian, tok.baris)
+
     def primer(self):
         t = self.sekarang
         if t.jenis in ("ANGKA", "STRING"):
@@ -493,6 +522,9 @@ class Parser:
         if t.jenis == "KATA_KUNCI" and t.nilai in NILAI_LITERAL:
             self.maju()
             return Literal(NILAI_LITERAL[t.nilai], t.baris)
+        if t.jenis == "FSTRING":
+            self.maju()
+            return self.bangun_interpolasi(t)
         if t.jenis == "NAMA":
             self.maju()
             return Nama(t.nilai, t.baris)

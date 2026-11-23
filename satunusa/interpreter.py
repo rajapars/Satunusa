@@ -554,6 +554,10 @@ class Interpreter:
             pesan += f" Maksud kamu '{saran[0]}'?"
         return pesan
 
+    def _hit_Interpolasi(self, n, env):
+        return "".join(b if isinstance(b, str) else tampilkan(self.hitung(b, env))
+                       for b in n.bagian)
+
     def _hit_Daftar(self, n, env):
         return [self.hitung(u, env) for u in n.unsur]
 
@@ -610,8 +614,8 @@ class Interpreter:
             return f"Tidak bisa membandingkan {ta} dengan {tb} menggunakan '{op}'"
         pesan = f"Tidak bisa {KATA_OPERASI[op]} {ta} dan {tb} dengan '{op}'"
         if op == "+" and {ta, tb} == {"teks", "angka"}:
-            pesan += (". Ubah angka menjadi teks dengan teks(...), "
-                      "atau teks menjadi angka dengan bulat(...) / desimal(...)")
+            pesan += ('. Cara termudah: pakai teks f, misalnya f"Umur {umur}". '
+                      "Atau ubah dengan teks(...) / bulat(...) / desimal(...)")
         return pesan
 
     def _hit_Indeks(self, n, env):

@@ -147,5 +147,57 @@ class UjiMethod(unittest.TestCase):
         self.galat("a = [1]\ntambah(a, 2)", KesalahanJalan, "daftar.tambah")
 
 
+class UjiInterpolasi(unittest.TestCase):
+    def cek(self, kode, diharapkan):
+        self.assertEqual(jalankan(kode), diharapkan)
+
+    def galat(self, kode, jenis, pola):
+        with self.assertRaisesRegex(jenis, pola):
+            jalankan(kode)
+
+    def test_dasar(self):
+        self.cek('nama = "Budi"\numur = 17\ncetak(f"Halo {nama}, umur {umur + 1}!")\n',
+                 "Halo Budi, umur 18!\n")
+
+    def test_kurawal_ganda_dan_method(self):
+        self.cek('''cetak(f"{{kurung}} {1 + 2} {'x'.huruf_besar()}")''', "{kurung} 3 X\n")
+
+    def test_kutip_sama_di_dalam_ekspresi(self):
+        self.cek('d = {"a": 1}\ncetak(f"nilai {d["a"]} dari {d.panjang()}")\n', "nilai 1 dari 1\n")
+
+    def test_tampilan_nilai(self):
+        self.cek('cetak(f"{Benar} {Kosong} {[1, "a"]} {3.5}")', 'Benar Kosong [1, "a"] 3.5\n')
+
+    def test_kutip_tunggal_dan_pemanggilan_fungsi(self):
+        self.cek("fungsi dobel(n):\n    kembalikan n * 2\ncetak(f'dobel(4) = {dobel(4)}')\n",
+                 "dobel(4) = 8\n")
+
+    def test_f_tanpa_kutip_tetap_nama(self):
+        self.cek("f = 3\ncetak(f + 1)\n", "4\n")
+
+    def test_error_sintaks(self):
+        self.galat('cetak(f"{x")', KesalahanSintaks, "tidak ditutup")
+        self.galat('cetak(f"abc)', KesalahanSintaks, "tidak ditutup")
+        self.galat('cetak(f"}")', KesalahanSintaks, "tunggal")
+        self.galat('cetak(f"{}")', KesalahanSintaks, "kosong")
+        self.galat('cetak(f"{x:.2f}")', KesalahanSintaks, "belum didukung")
+        self.galat('cetak(f"{1 +}")', KesalahanSintaks, "tidak valid")
+        self.galat('cetak(f"{a b}")', KesalahanSintaks, "tidak diharapkan")
+
+    def test_nomor_baris_error_di_dalam_teks_f(self):
+        with self.assertRaises(KesalahanJalan) as konteks:
+            jalankan('x = 1\ncetak(f"nilai {y}")\n')
+        self.assertEqual(konteks.exception.baris, 2)
+        self.assertIn("Nama 'y'", konteks.exception.pesan)
+
+    def test_kolom_error_di_dalam_teks_f(self):
+        with self.assertRaises(KesalahanSintaks) as konteks:
+            jalankan('cetak(f"{1 +}")')
+        self.assertEqual((konteks.exception.baris, konteks.exception.kolom), (1, 13))
+
+    def test_petunjuk_teks_f_pada_error_plus(self):
+        self.galat('cetak("Umur " + 17)', KesalahanJalan, "teks f")
+
+
 if __name__ == "__main__":
     unittest.main()

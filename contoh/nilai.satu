@@ -13,5 +13,5 @@ fungsi predikat(angka):
 i = 0
 selama i < nama_nama.panjang():
     siswa = nama_nama[i]
-    cetak(siswa, "mendapat", predikat(nilai[siswa]))
+    cetak(f"{siswa} mendapat {predikat(nilai[siswa])}")
     i += 1

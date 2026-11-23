@@ -4,4 +4,4 @@ fungsi fibonacci(n):
     kembalikan fibonacci(n - 1) + fibonacci(n - 2)
 
 untuk i dalam rentang(10):
-    cetak("fibonacci(" + teks(i) + ") = " + teks(fibonacci(i)))
+    cetak(f"fibonacci({i}) = {fibonacci(i)}")

@@ -1,0 +1,9 @@
+# Perintah tunggal boleh ditulis di baris yang sama dengan jika, lain, selama, untuk, dan fungsi
+umur = 17
+jika umur >= 17: cetak("Sudah boleh membuat KTP")
+lain: cetak("Belum cukup umur")
+
+untuk i dalam rentang(1, 4): cetak(f"Perulangan ke-{i}")
+
+fungsi kuadrat(n): kembalikan n * n
+cetak(kuadrat(7))

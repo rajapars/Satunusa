@@ -47,6 +47,10 @@ cetak("halo".huruf_besar(), daftar.panjang())
 cetak(f"Halo {nama}, umurmu {umur + 1}")   # teks f: ekspresi di dalam { }
 ```
 
+Satu baris: isi `jika`, `lain jika`, `lain`, `selama`, `untuk`, dan `fungsi` boleh ditulis sesudah
+`:` di baris yang sama, asalkan hanya satu perintah sederhana (bukan `jika`/`selama`/`untuk`/`fungsi`
+lain). Contoh: `jika x > 5: cetak("besar")`.
+
 Variabel: `x = ...` di dalam fungsi membuat variabel lokal baru. Untuk mengubah variabel di
 luar fungsi, tulis `global x` di awal fungsi. Tanpa itu, `x += 1` pada variabel luar ditolak
 dengan petunjuk.

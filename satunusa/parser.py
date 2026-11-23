@@ -381,8 +381,16 @@ class Parser:
         self.akhir_baris()
         return Kembalikan(nilai, t.baris)
 
+    def pernyataan_satu_baris(self, nama):
+        """Isi blok yang ditulis sesudah ':' di baris yang sama (hanya satu perintah sederhana)."""
+        t = self.sekarang
+        if t.jenis == "KATA_KUNCI" and t.nilai in ("jika", "lain", "selama", "untuk", "fungsi"):
+            self.galat(f"Pada penulisan satu baris, isi '{nama}' hanya boleh satu perintah sederhana. "
+                       f"Tulis '{t.nilai}' di baris baru dengan indentasi")
+        return self.pernyataan()
+
     def blok(self, nama):
-        """Membaca ':' NEWLINE INDENT pernyataan... DEDENT."""
+        """Membaca blok: ':' lalu satu perintah di baris yang sama, atau NEWLINE INDENT ... DEDENT."""
         if self.adalah_op("="):
             self.galat(f"Untuk membandingkan nilai di '{nama}' gunakan '==' "
                        "(tanda '=' dipakai untuk mengisi variabel)")
@@ -390,8 +398,8 @@ class Parser:
             self.galat(f"Kamu lupa menulis ':' di akhir baris '{nama}' "
                        f"(ditemukan {deskripsi(self.sekarang)})")
         self.maju()
-        if self.sekarang.jenis != "NEWLINE":
-            self.galat(f"Tulis isi blok '{nama}' di baris baru dengan indentasi (menjorok 4 spasi)")
+        if self.sekarang.jenis != "NEWLINE":  # satu baris: jika x > 5: cetak("besar")
+            return [self.pernyataan_satu_baris(nama)]
         self.maju()
         if self.sekarang.jenis != "INDENT":
             self.galat(f"Isi blok '{nama}' harus diindentasi (menjorok ke dalam). "

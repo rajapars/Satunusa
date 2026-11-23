@@ -344,5 +344,45 @@ class UjiModul(unittest.TestCase):
         self.galat({}, "x = 5\nx.xyz", KesalahanJalan, "tidak punya 'xyz'")
 
 
+class UjiSatuBaris(unittest.TestCase):
+    def cek(self, kode, diharapkan):
+        self.assertEqual(jalankan(kode), diharapkan)
+
+    def galat(self, kode, jenis, pola):
+        with self.assertRaisesRegex(jenis, pola):
+            jalankan(kode)
+
+    def test_jika_satu_baris(self):
+        self.cek('x = 7\njika x > 5: cetak("besar")\njika x > 10: cetak("sangat besar")\n', "besar\n")
+
+    def test_rantai_lain_jika_dan_lain(self):
+        kode = ('untuk n dalam [1, 5, 50]:\n    jika n < 3: cetak("a")\n'
+                '    lain jika n < 10: cetak("b")\n    lain: cetak("c")\n')
+        self.cek(kode, "a\nb\nc\n")
+
+    def test_campuran_satu_baris_dan_blok(self):
+        self.cek('x = 1\njika x > 5: cetak("besar")\nlain:\n    cetak("kecil")\n', "kecil\n")
+        self.cek('x = 9\njika x < 5:\n    cetak("kecil")\nlain: cetak("besar")\n', "besar\n")
+
+    def test_selama_untuk_fungsi_satu_baris(self):
+        self.cek("i = 0\nselama Benar:\n    i += 1\n    jika i > 3: hentikan\ncetak(i)\n", "4\n")
+        self.cek("untuk i dalam rentang(3): cetak(i)\n", "0\n1\n2\n")
+        self.cek("fungsi dobel(n): kembalikan n * 2\ncetak(dobel(4))\n", "8\n")
+
+    def test_perintah_sederhana_lain(self):
+        self.cek("jika Benar: x = 5\ncetak(x)\n", "5\n")
+        self.cek("jika Benar: lewati\ncetak(1)\n", "1\n")
+        self.cek("n = 0\nfungsi f():\n    global n\n    jika Benar: n += 1\nf()\ncetak(n)\n", "1\n")
+
+    def test_error(self):
+        self.galat("jika Benar: jika Benar: cetak(1)", KesalahanSintaks, "hanya boleh satu perintah sederhana")
+        self.galat("untuk i dalam [1]: selama Benar: lewati", KesalahanSintaks, "baris baru dengan indentasi")
+        self.galat("jika Benar: cetak(1) cetak(2)", KesalahanSintaks, "tidak diharapkan")
+        self.galat("jika Benar cetak(1)", KesalahanSintaks, "lupa menulis ':'")
+        self.galat("x = 1\njika x = 1: cetak(1)", KesalahanSintaks, "==")
+        self.galat("jika Benar: hentikan", KesalahanSintaks, "perulangan")
+        self.galat("jika Benar: kembalikan 1", KesalahanSintaks, "di dalam fungsi")
+
+
 if __name__ == "__main__":
     unittest.main()

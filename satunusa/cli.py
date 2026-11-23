@@ -70,7 +70,9 @@ def repl():
         if not baris.strip():
             continue
         kode = baris
-        if baris.rstrip().endswith(":"):  # blok: lanjut sampai baris kosong
+        kata_pertama = baris.split()[0]
+        if baris.rstrip().endswith(":") or kata_pertama in ("jika", "selama", "untuk", "fungsi"):
+            # perintah bersusun: lanjut sampai baris kosong (supaya "lain" bisa ditulis sesudahnya)
             try:
                 while True:
                     lanjut = input("      ... ")

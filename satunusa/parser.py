@@ -103,6 +103,7 @@ class Tetapkan:
     target: object  # Nama atau Indeks
     nilai: object
     baris: int
+    op_tambahan: object = None  # "+", "-", "*", "/" untuk x += ...; selain itu None
 
 
 @dataclass
@@ -138,6 +139,12 @@ class Fungsi:
 @dataclass
 class Kembalikan:
     nilai: object
+    baris: int
+
+
+@dataclass
+class Global:
+    nama: list
     baris: int
 
 
@@ -259,6 +266,8 @@ class Parser:
                 return self.pernyataan_fungsi()
             if k == "kembalikan":
                 return self.pernyataan_kembalikan()
+            if k == "global":
+                return self.pernyataan_global()
             if k in ("hentikan", "lanjutkan", "lewati"):
                 return self.pernyataan_kontrol()
             if k == "lain":
@@ -279,7 +288,7 @@ class Parser:
                 self.galat("Sebelah kiri operator ini harus berupa nama variabel, misalnya: x += 1")
             op = self.maju().nilai[0]  # "+=" -> "+"
             nilai = self.ekspresi()
-            node = Tetapkan(ekspr, Biner(op, ekspr, nilai, awal.baris), awal.baris)
+            node = Tetapkan(ekspr, Biner(op, ekspr, nilai, awal.baris), awal.baris, op)
         else:
             node = Ekspresi(ekspr, awal.baris)
         self.akhir_baris()
@@ -292,6 +301,19 @@ class Parser:
         self.maju()
         self.akhir_baris()
         return {"hentikan": Hentikan, "lanjutkan": Lanjutkan, "lewati": Lewati}[t.nilai](t.baris)
+
+    def pernyataan_global(self):
+        t = self.sekarang
+        if self.kedalaman_fungsi == 0:
+            self.galat("'global' hanya bisa dipakai di dalam fungsi "
+                       "(variabel di luar fungsi sudah otomatis global)")
+        self.maju()
+        nama = [self.harap_nama("setelah 'global'").nilai]
+        while self.adalah_op(","):
+            self.maju()
+            nama.append(self.harap_nama("setelah tanda ','").nilai)
+        self.akhir_baris()
+        return Global(nama, t.baris)
 
     def pernyataan_kembalikan(self):
         t = self.sekarang

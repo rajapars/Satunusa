@@ -199,5 +199,51 @@ class UjiInterpolasi(unittest.TestCase):
         self.galat('cetak("Umur " + 17)', KesalahanJalan, "teks f")
 
 
+class UjiGlobal(unittest.TestCase):
+    def cek(self, kode, diharapkan):
+        self.assertEqual(jalankan(kode), diharapkan)
+
+    def galat(self, kode, jenis, pola):
+        with self.assertRaisesRegex(jenis, pola):
+            jalankan(kode)
+
+    def test_ubah_variabel_luar(self):
+        self.cek("hitung = 0\nfungsi tambah_satu():\n    global hitung\n    hitung += 1\n"
+                 "tambah_satu()\ntambah_satu()\ncetak(hitung)\n", "2\n")
+
+    def test_buat_variabel_global_baru(self):
+        self.cek('fungsi atur():\n    global nama\n    nama = "Budi"\natur()\ncetak(nama)\n', "Budi\n")
+
+    def test_beberapa_nama_dan_perulangan(self):
+        kode = ("a = 0\nb = 0\nfungsi isi():\n    global a, b\n    untuk i dalam rentang(3):\n"
+                "        a += i\n    b = a * 2\nisi()\ncetak(a, b)\n")
+        self.cek(kode, "3 6\n")
+
+    def test_tanpa_global_tetap_lokal(self):
+        self.cek("x = 1\nfungsi f():\n    x = 99\n    kembalikan x\ncetak(f(), x)\n", "99 1\n")
+
+    def test_membaca_variabel_luar_tanpa_global(self):
+        self.cek("x = 7\nfungsi f():\n    kembalikan x * 2\ncetak(f())\n", "14\n")
+
+    def test_fungsi_bersarang(self):
+        kode = ("total = 0\nfungsi luar():\n    fungsi anak():\n        global total\n"
+                "        total += 5\n    anak()\n    anak()\nluar()\ncetak(total)\n")
+        self.cek(kode, "10\n")
+
+    def test_global_tidak_bocor_antar_pemanggilan(self):
+        self.cek("n = 0\nfungsi f():\n    global n\n    n += 1\n    kembalikan n\n"
+                 "cetak(f(), f(), f())\n", "1 2 3\n")
+
+    def test_error(self):
+        self.galat("global x", KesalahanSintaks, "di dalam fungsi")
+        self.galat("fungsi f():\n    global\n", KesalahanSintaks, "nama setelah 'global'")
+        self.galat("x = 1\nfungsi f():\n    x += 1\nf()", KesalahanJalan, "tulis 'global x'")
+        self.galat("fungsi f(a):\n    global a\nf(1)", KesalahanJalan, "sebelum 'global'")
+        self.galat("fungsi f():\n    x = 1\n    global x\nf()", KesalahanJalan, "sebelum 'global'")
+        self.galat("fungsi f():\n    global y\n    cetak(y)\nf()", KesalahanJalan, "belum didefinisikan")
+        self.galat("fungsi luar():\n    n = 0\n    fungsi anak():\n        n += 1\n    anak()\nluar()",
+                   KesalahanJalan, "milik fungsi lain")
+
+
 if __name__ == "__main__":
     unittest.main()

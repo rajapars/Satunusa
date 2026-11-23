@@ -10,7 +10,7 @@ KATA_KUNCI = {
     "jika", "lain",                   # percabangan
     "selama", "untuk", "dalam",                 # perulangan
     "hentikan", "lanjutkan", "lewati",          # kontrol perulangan / blok kosong
-    "fungsi", "kembalikan",                     # fungsi
+    "fungsi", "kembalikan", "global",                     # fungsi
     "Benar", "Salah", "Kosong",                 # nilai literal
     "dan", "atau", "bukan",                     # operator logika
 }

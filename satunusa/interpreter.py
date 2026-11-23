@@ -49,6 +49,7 @@ class Lingkungan:
     def __init__(self, induk=None):
         self.nilai = {}
         self.induk = induk
+        self.nama_global = set()  # nama yang dideklarasikan 'global' di scope ini
 
     def semua_nama(self):
         env, nama = self, set()
@@ -468,14 +469,49 @@ class Interpreter:
         self.hitung(n.ekspr, env)
 
     def _eks_Tetapkan(self, n, env):
-        nilai = self.hitung(n.nilai, env)
         t = n.target
+        if n.op_tambahan and isinstance(t, Nama):
+            self._cek_tambahan(t.nama, n.op_tambahan, env, n.baris)
+        nilai = self.hitung(n.nilai, env)
         if isinstance(t, Nama):
-            env.nilai[t.nama] = nilai
+            self._set_nama(env, t.nama, nilai)
         else:
             objek = self.hitung(t.objek, env)
             idx = self.hitung(t.indeks, env)
             self._set_indeks(objek, idx, nilai, t.baris)
+
+    def _set_nama(self, env, nama, nilai):
+        """Mengisi variabel; nama yang dideklarasikan 'global' ditulis ke scope global."""
+        if nama in env.nama_global:
+            self.global_.nilai[nama] = nilai
+        else:
+            env.nilai[nama] = nilai
+
+    def _cek_tambahan(self, nama, op, env, baris):
+        """x += 1 di dalam fungsi pada variabel luar: tolak dengan petunjuk (seperti Python)."""
+        if env is self.global_ or nama in env.nilai or nama in env.nama_global:
+            return
+        e = env.induk
+        while e is not None:
+            if nama in e.nilai:
+                if e is self.global_:
+                    raise KesalahanJalan(
+                        f"Variabel '{nama}' berada di luar fungsi, jadi tidak bisa diubah dengan "
+                        f"'{op}=' dari dalam fungsi. Jika memang ingin mengubahnya, "
+                        f"tulis 'global {nama}' di awal fungsi", baris)
+                raise KesalahanJalan(
+                    f"Variabel '{nama}' milik fungsi lain di luar fungsi ini, "
+                    f"jadi tidak bisa diubah dengan '{op}=' dari sini", baris)
+            e = e.induk
+
+    def _eks_Global(self, n, env):
+        for nama in n.nama:
+            if nama in env.nilai:
+                raise KesalahanJalan(
+                    f"Nama '{nama}' sudah dipakai di fungsi ini (sebagai parameter atau variabel "
+                    f"lokal) sebelum 'global'. Tulis 'global {nama}' di baris paling awal fungsi",
+                    n.baris)
+            env.nama_global.add(nama)
 
     def _eks_Jika(self, n, env):
         for kondisi, badan in n.cabang:
@@ -504,7 +540,7 @@ class Interpreter:
             raise KesalahanJalan("Perulangan 'untuk' hanya bisa dipakai pada daftar, teks, kamus, "
                                  f"atau rentang(...), bukan {nama_tipe(iterabel)}", n.baris)
         for item in urutan:
-            env.nilai[n.nama] = item
+            self._set_nama(env, n.nama, item)
             try:
                 self._blok(n.badan, env)
             except _Hentikan:
@@ -513,7 +549,7 @@ class Interpreter:
                 continue
 
     def _eks_Fungsi(self, n, env):
-        env.nilai[n.nama] = FungsiPengguna(n.nama, n.param, n.badan, env)
+        self._set_nama(env, n.nama, FungsiPengguna(n.nama, n.param, n.badan, env))
 
     def _eks_Kembalikan(self, n, env):
         raise _Kembali(None if n.nilai is None else self.hitung(n.nilai, env))
@@ -535,6 +571,10 @@ class Interpreter:
         return n.nilai
 
     def _hit_Nama(self, n, env):
+        if n.nama in env.nama_global:
+            if n.nama in self.global_.nilai:
+                return self.global_.nilai[n.nama]
+            raise KesalahanJalan(self._pesan_nama(n.nama, self.global_), n.baris)
         e = env
         while e is not None:
             if n.nama in e.nilai:

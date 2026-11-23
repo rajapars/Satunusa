@@ -1,0 +1,10 @@
+# 'global' mengizinkan fungsi mengubah variabel di luarnya
+skor = 0
+
+fungsi tambah_skor(poin):
+    global skor
+    skor += poin
+
+tambah_skor(10)
+tambah_skor(5)
+cetak(f"Skor akhir: {skor}")

@@ -51,6 +51,20 @@ Variabel: `x = ...` di dalam fungsi membuat variabel lokal baru. Untuk mengubah 
 luar fungsi, tulis `global x` di awal fungsi. Tanpa itu, `x += 1` pada variabel luar ditolak
 dengan petunjuk.
 
+Modul: file `.satu` biasa bisa diimpor, begitu juga modul bawaan.
+
+```
+impor matematika                       # modul bawaan atau file matematika.satu
+dari matematika impor akar, kpk        # ambil nama tertentu
+impor acak sebagai undi                # beri nama lain
+cetak(matematika.pi, akar(144), undi.bulat(1, 6))
+```
+
+File modul dicari di folder file yang mengimpor, lalu folder program utama, lalu folder dalam
+variabel lingkungan `SATUNUSA_PATH`. Modul hanya dijalankan sekali. Modul bawaan:
+`matematika` (`pi e akar lantai langit sin cos tan log faktorial fpb kpk`) dan
+`acak` (`bulat pecahan pilih kocok benih`). Variabel `global` di dalam modul adalah milik modul itu.
+
 Teks f: `f"Halo {nama}"`. Isi `{ }` boleh ekspresi apa pun (hitungan, pemanggilan fungsi,
 method). Tulis `{{` dan `}}` untuk menampilkan kurung kurawal. Format seperti `{x:.2f}`
 belum didukung; pakai `{x.bulatkan(2)}`.
@@ -79,3 +93,4 @@ untuk mendapat salinan yang sudah urut.
 - `satunusa/parser.py`: token -> AST (recursive descent)
 - `satunusa/interpreter.py`: menjalankan AST, fungsi bawaan, pesan error
 - `satunusa/cli.py`: runner file dan REPL
+- `contoh/`: program contoh (`impor_demo.satu` memakai modul `lingkaran.satu`)

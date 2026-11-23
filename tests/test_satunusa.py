@@ -1,4 +1,6 @@
 import io
+import os
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 
@@ -12,6 +14,18 @@ def jalankan(kode):
     with redirect_stdout(keluaran):
         Interpreter().jalankan(urai(kode))
     return keluaran.getvalue()
+
+
+def jalankan_dengan_berkas(berkas, kode):
+    """Menjalankan kode dengan folder sementara berisi file modul {nama_file: isi}."""
+    with tempfile.TemporaryDirectory() as d:
+        for nama, isi in berkas.items():
+            with open(os.path.join(d, nama), "w", encoding="utf-8") as f:
+                f.write(isi)
+        keluaran = io.StringIO()
+        with redirect_stdout(keluaran):
+            Interpreter(jalur=[d]).jalankan(urai(kode))
+        return keluaran.getvalue()
 
 
 class UjiProgram(unittest.TestCase):
@@ -142,7 +156,7 @@ class UjiMethod(unittest.TestCase):
         self.galat("[].ambil()", KesalahanJalan, "daftar yang kosong")
         self.galat('", ".gabung([1, 2])', KesalahanJalan, "teks semua")
         self.galat("[1, \"a\"].urutkan()", KesalahanJalan, "jenis nilai berbeda")
-        self.galat("a = [1]\na.tambah", KesalahanSintaks, "harus dipanggil dengan tanda")
+        self.galat("a = [1]\na.tambah", KesalahanJalan, "harus dipanggil dengan tanda")
         self.galat("cetak(panjang([1]))", KesalahanJalan, "berupa method")
         self.galat("a = [1]\ntambah(a, 2)", KesalahanJalan, "daftar.tambah")
 
@@ -243,6 +257,91 @@ class UjiGlobal(unittest.TestCase):
         self.galat("fungsi f():\n    global y\n    cetak(y)\nf()", KesalahanJalan, "belum didefinisikan")
         self.galat("fungsi luar():\n    n = 0\n    fungsi anak():\n        n += 1\n    anak()\nluar()",
                    KesalahanJalan, "milik fungsi lain")
+
+
+GEOMETRI = "PI = 3\nfungsi luas_persegi(s):\n    kembalikan s * s\n"
+
+
+class UjiModul(unittest.TestCase):
+    def cek(self, berkas, kode, diharapkan):
+        self.assertEqual(jalankan_dengan_berkas(berkas, kode), diharapkan)
+
+    def galat(self, berkas, kode, jenis, pola):
+        with self.assertRaisesRegex(jenis, pola):
+            jalankan_dengan_berkas(berkas, kode)
+
+    def test_impor_file(self):
+        self.cek({"geometri.satu": GEOMETRI},
+                 "impor geometri\ncetak(geometri.luas_persegi(4), geometri.PI)\n", "16 3\n")
+
+    def test_alias_dan_dari_impor(self):
+        kode = ("impor geometri sebagai g\ncetak(g.luas_persegi(2))\n"
+                "dari geometri impor luas_persegi sebagai luas, PI\ncetak(luas(3), PI)\n")
+        self.cek({"geometri.satu": GEOMETRI}, kode, "4\n9 3\n")
+
+    def test_modul_hanya_dijalankan_sekali(self):
+        self.cek({"m.satu": 'cetak("dimuat")\n'}, 'impor m\nimpor m\ncetak("selesai")\n',
+                 "dimuat\nselesai\n")
+
+    def test_global_di_modul_milik_modul_itu(self):
+        modul = "n = 0\nfungsi naik():\n    global n\n    n += 1\n    kembalikan n\n"
+        self.cek({"penghitung.satu": modul},
+                 "impor penghitung\nn = 100\ncetak(penghitung.naik(), penghitung.naik(), penghitung.n, n)\n",
+                 "1 2 2 100\n")
+
+    def test_modul_mengimpor_modul_lain(self):
+        self.cek({"a.satu": "impor b\nfungsi dua():\n    kembalikan b.satu() * 2\n",
+                  "b.satu": "fungsi satu():\n    kembalikan 1\n"},
+                 "impor a\ncetak(a.dua())\n", "2\n")
+
+    def test_modul_bawaan_matematika(self):
+        self.assertEqual(jalankan(
+            "impor matematika\ncetak(matematika.akar(16), matematika.lantai(2.7), "
+            "matematika.fpb(12, 18), matematika.kpk(4, 6), matematika.faktorial(5), "
+            "matematika.pi > 3)\n"), "4.0 2 6 12 120 Benar\n")
+        self.assertEqual(jalankan("dari matematika impor akar sebagai a\ncetak(a(9))\n"), "3.0\n")
+
+    def test_modul_bawaan_acak(self):
+        kode = ("impor acak\nacak.benih(1)\nx = acak.bulat(1, 6)\ndaftar = [1, 2, 3]\n"
+                "acak.kocok(daftar)\ncetak(x >= 1 dan x <= 6, acak.pilih([5]), daftar.panjang(), "
+                "acak.pecahan() < 1)\n")
+        self.assertEqual(jalankan(kode), "Benar 5 3 Benar\n")
+
+    def test_tampilan_dan_jenis_modul(self):
+        self.assertEqual(jalankan("impor matematika\ncetak(matematika, jenis(matematika))\n"),
+                         "<modul matematika> modul\n")
+
+    def test_error_modul_tidak_ada(self):
+        self.galat({}, "impor xyz", KesalahanJalan, "Modul 'xyz' tidak ditemukan")
+        self.galat({}, "impor matematik", KesalahanJalan, "Maksud kamu 'matematika'")
+        self.galat({"geometri.satu": GEOMETRI}, "impor geometr", KesalahanJalan, "Maksud kamu 'geometri'")
+
+    def test_error_isi_modul(self):
+        self.galat({}, "impor matematika\nmatematika.akr(4)", KesalahanJalan, "Maksud kamu 'akar'")
+        self.galat({}, "impor matematika\nmatematika.akar(-1)", KesalahanJalan, "negatif")
+        self.galat({}, "dari matematika impor xyz", KesalahanJalan, "tidak punya 'xyz'")
+        self.galat({}, "impor matematika\nmatematika.pi()", KesalahanJalan, "bukan fungsi")
+        self.galat({}, "cetak(matematika.pi)", KesalahanJalan, "lupa menulis 'impor matematika'")
+
+    def test_error_sintaks_impor(self):
+        self.galat({}, 'impor "x"', KesalahanSintaks, "nama modul")
+        self.galat({}, "dari x", KesalahanSintaks, "kata 'impor'")
+        self.galat({}, "impor m sebagai", KesalahanSintaks, "nama setelah 'sebagai'")
+
+    def test_impor_melingkar(self):
+        self.galat({"p.satu": "impor q\n", "q.satu": "impor p\n"}, "impor p", KesalahanJalan, "melingkar")
+
+    def test_error_di_file_modul_mencatat_berkasnya(self):
+        with self.assertRaises(KesalahanSintaks) as k:
+            jalankan_dengan_berkas({"rusak.satu": "x = = 1\n"}, "impor rusak")
+        self.assertTrue(k.exception.berkas.endswith("rusak.satu"))
+        with self.assertRaises(KesalahanJalan) as k:
+            jalankan_dengan_berkas({"salah.satu": "fungsi f():\n    kembalikan y\n"}, "impor salah\nsalah.f()")
+        self.assertTrue(k.exception.berkas.endswith("salah.satu"))
+        self.assertEqual(k.exception.baris, 2)
+
+    def test_atribut_bukan_modul(self):
+        self.galat({}, "x = 5\nx.xyz", KesalahanJalan, "tidak punya 'xyz'")
 
 
 if __name__ == "__main__":

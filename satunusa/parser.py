@@ -74,6 +74,13 @@ class Indeks:
 
 
 @dataclass
+class Atribut:
+    objek: object
+    nama: str
+    baris: int
+
+
+@dataclass
 class Interpolasi:
     bagian: list  # str atau node ekspresi
     baris: int
@@ -145,6 +152,20 @@ class Kembalikan:
 @dataclass
 class Global:
     nama: list
+    baris: int
+
+
+@dataclass
+class Impor:
+    modul: str
+    alias: object  # nama lain atau None
+    baris: int
+
+
+@dataclass
+class DariImpor:
+    modul: str
+    nama: list  # daftar (nama, alias)
     baris: int
 
 
@@ -268,6 +289,10 @@ class Parser:
                 return self.pernyataan_kembalikan()
             if k == "global":
                 return self.pernyataan_global()
+            if k == "impor":
+                return self.pernyataan_impor()
+            if k == "dari":
+                return self.pernyataan_dari()
             if k in ("hentikan", "lanjutkan", "lewati"):
                 return self.pernyataan_kontrol()
             if k == "lain":
@@ -301,6 +326,38 @@ class Parser:
         self.maju()
         self.akhir_baris()
         return {"hentikan": Hentikan, "lanjutkan": Lanjutkan, "lewati": Lewati}[t.nilai](t.baris)
+
+    def pernyataan_impor(self):
+        awal = self.maju()
+        modul = self.harap_nama("modul setelah 'impor'").nilai
+        alias = None
+        if self.adalah_kata("sebagai"):
+            self.maju()
+            alias = self.harap_nama("setelah 'sebagai'").nilai
+        self.akhir_baris()
+        return Impor(modul, alias, awal.baris)
+
+    def pernyataan_dari(self):
+        awal = self.maju()
+        modul = self.harap_nama("modul setelah 'dari'").nilai
+        if not self.adalah_kata("impor"):
+            self.galat(f"Setelah 'dari {modul}' harus ada kata 'impor', "
+                       f"tetapi ditemukan {deskripsi(self.sekarang)}")
+        self.maju()
+        daftar = []
+        while True:
+            nama = self.harap_nama("yang diimpor setelah 'impor'").nilai
+            alias = None
+            if self.adalah_kata("sebagai"):
+                self.maju()
+                alias = self.harap_nama("setelah 'sebagai'").nilai
+            daftar.append((nama, alias))
+            if self.adalah_op(","):
+                self.maju()
+                continue
+            break
+        self.akhir_baris()
+        return DariImpor(modul, daftar, awal.baris)
 
     def pernyataan_global(self):
         t = self.sekarang
@@ -500,13 +557,13 @@ class Parser:
                 ekspr = Panggil(ekspr, argumen, t.baris)
             elif self.adalah_op("."):
                 t = self.maju()
-                nama = self.harap_nama("method setelah tanda '.'")
-                if not self.adalah_op("("):
-                    self.galat(f"Method '{nama.nilai}' harus dipanggil dengan tanda ( ), "
-                               f"misalnya: objek.{nama.nilai}()")
-                self.maju()
-                argumen = self.daftar_argumen(f"untuk menutup pemanggilan method '{nama.nilai}'")
-                ekspr = PanggilMethod(ekspr, nama.nilai, argumen, t.baris)
+                nama = self.harap_nama("setelah tanda '.'")
+                if self.adalah_op("("):
+                    self.maju()
+                    argumen = self.daftar_argumen(f"untuk menutup pemanggilan '{nama.nilai}'")
+                    ekspr = PanggilMethod(ekspr, nama.nilai, argumen, t.baris)
+                else:
+                    ekspr = Atribut(ekspr, nama.nilai, t.baris)
             elif self.adalah_op("["):
                 t = self.maju()
                 indeks = self.ekspresi()

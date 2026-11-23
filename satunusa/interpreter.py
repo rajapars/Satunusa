@@ -8,10 +8,14 @@ Fungsi bawaan (cetak, rentang, teks, ...) ada di BAWAAN; operasi milik daftar, t
 kamus, dan angka ada di METHOD dan dipanggil dengan objek.nama(...).
 """
 import difflib
+import math
 import operator
+import os
+import random
 import sys
 
-from .parser import Ekspresi, Nama
+from .lexer import KesalahanSintaks
+from .parser import Ekspresi, Nama, urai
 
 
 class KesalahanJalan(Exception):
@@ -20,6 +24,8 @@ class KesalahanJalan(Exception):
     def __init__(self, pesan, baris):
         super().__init__(f"Baris {baris}: {pesan}")
         self.pesan, self.baris = pesan, baris
+        self.berkas = None  # diisi bila error berasal dari file modul
+        self.kode = None
 
 
 class GalatBawaan(Exception):
@@ -50,6 +56,8 @@ class Lingkungan:
         self.nilai = {}
         self.induk = induk
         self.nama_global = set()  # nama yang dideklarasikan 'global' di scope ini
+        self.dasar = induk.dasar if induk is not None else self  # scope tingkat modul
+        self.berkas = None  # path file, hanya diisi pada scope modul
 
     def semua_nama(self):
         env, nama = self, set()
@@ -62,11 +70,17 @@ class Lingkungan:
 class FungsiPengguna:
     def __init__(self, nama, param, badan, lingkungan):
         self.nama, self.param, self.badan, self.lingkungan = nama, param, badan, lingkungan
+        self.berkas = lingkungan.dasar.berkas  # file tempat fungsi ditulis (None = program utama)
 
 
 class FungsiBawaan:
     def __init__(self, nama, fn):
         self.nama, self.fn = nama, fn
+
+
+class Modul:
+    def __init__(self, nama, ruang, berkas=None):
+        self.nama, self.ruang, self.berkas = nama, ruang, berkas
 
 
 def nama_tipe(v):
@@ -82,6 +96,8 @@ def nama_tipe(v):
         return "kamus"
     if v is None:
         return "Kosong"
+    if isinstance(v, Modul):
+        return "modul"
     return "fungsi"
 
 
@@ -109,6 +125,8 @@ def tampilkan(v, dalam=False):
         return f"<fungsi {v.nama}>"
     if isinstance(v, FungsiBawaan):
         return f"<fungsi bawaan {v.nama}>"
+    if isinstance(v, Modul):
+        return f"<modul {v.nama}>"
     return str(v)
 
 
@@ -430,18 +448,128 @@ KATA_OPERASI = {
 
 
 # ----------------------------------------------------------------------------
+# Modul bawaan: impor matematika, impor acak
+# ----------------------------------------------------------------------------
+
+def _angka(x, nama):
+    if not isinstance(x, (int, float)) or isinstance(x, bool):
+        raise GalatBawaan(f"{nama}() butuh angka, bukan {nama_tipe(x)}")
+    return x
+
+
+def _buat_matematika():
+    def akar(x):
+        if _angka(x, "akar") < 0:
+            raise GalatBawaan("akar() tidak bisa dipakai pada angka negatif")
+        return math.sqrt(x)
+
+    def lantai(x):
+        try:
+            return math.floor(_angka(x, "lantai"))
+        except (OverflowError, ValueError):
+            raise GalatBawaan("lantai() tidak bisa dipakai pada nilai ini")
+
+    def langit(x):
+        try:
+            return math.ceil(_angka(x, "langit"))
+        except (OverflowError, ValueError):
+            raise GalatBawaan("langit() tidak bisa dipakai pada nilai ini")
+
+    def sin(x):
+        return math.sin(_angka(x, "sin"))
+
+    def cos(x):
+        return math.cos(_angka(x, "cos"))
+
+    def tan(x):
+        return math.tan(_angka(x, "tan"))
+
+    def log(x, basis=None):
+        if _angka(x, "log") <= 0:
+            raise GalatBawaan("log() hanya bisa dipakai pada angka positif")
+        if basis is None:
+            return math.log(x)
+        if _angka(basis, "log") <= 0 or basis == 1:
+            raise GalatBawaan("Basis pada log() harus positif dan bukan 1")
+        return math.log(x, basis)
+
+    def faktorial(n):
+        _cek_bulat(n, "faktorial")
+        if n < 0:
+            raise GalatBawaan("faktorial() hanya bisa dipakai pada bilangan bulat tidak negatif")
+        if n > 5000:
+            raise GalatBawaan("faktorial() terlalu besar (maksimal 5000)")
+        return math.factorial(n)
+
+    def fpb(a, b):
+        _cek_bulat(a, "fpb")
+        _cek_bulat(b, "fpb")
+        return math.gcd(a, b)
+
+    def kpk(a, b):
+        _cek_bulat(a, "kpk")
+        _cek_bulat(b, "kpk")
+        return math.lcm(a, b)
+
+    fungsi = {"akar": akar, "lantai": lantai, "langit": langit, "sin": sin, "cos": cos,
+              "tan": tan, "log": log, "faktorial": faktorial, "fpb": fpb, "kpk": kpk}
+    ruang = {k: FungsiBawaan(f"matematika.{k}", f) for k, f in fungsi.items()}
+    ruang["pi"], ruang["e"] = math.pi, math.e
+    return ruang
+
+
+def _buat_acak():
+    def bulat(a, b):
+        _cek_bulat(a, "bulat")
+        _cek_bulat(b, "bulat")
+        if a > b:
+            raise GalatBawaan("acak.bulat(a, b) butuh a lebih kecil atau sama dengan b")
+        return random.randint(a, b)
+
+    def pecahan():
+        return random.random()
+
+    def pilih(x):
+        if isinstance(x, (list, str)) and len(x) > 0:
+            return random.choice(x)
+        raise GalatBawaan("pilih() butuh daftar atau teks yang tidak kosong")
+
+    def kocok(daftar):
+        if not isinstance(daftar, list):
+            raise GalatBawaan(f"kocok() butuh daftar, bukan {nama_tipe(daftar)}")
+        random.shuffle(daftar)
+
+    def benih(n):
+        _cek_bulat(n, "benih")
+        random.seed(n)
+
+    fungsi = {"bulat": bulat, "pecahan": pecahan, "pilih": pilih, "kocok": kocok, "benih": benih}
+    return {k: FungsiBawaan(f"acak.{k}", f) for k, f in fungsi.items()}
+
+
+MODUL_BAWAAN = {"matematika": _buat_matematika, "acak": _buat_acak}
+
+
+# ----------------------------------------------------------------------------
 # Interpreter
 # ----------------------------------------------------------------------------
 
 class Interpreter:
     KEDALAMAN_MAKS = 400  # batas pemanggilan fungsi bersarang
 
-    def __init__(self):
+    def __init__(self, jalur=None):
+        """jalur: daftar folder tempat mencari file modul (bawaan: folder kerja)."""
         sys.setrecursionlimit(max(sys.getrecursionlimit(), 20000))
-        self.global_ = Lingkungan()
+        self.bawaan_env = Lingkungan()
         for nama, fn in BAWAAN.items():
-            self.global_.nilai[nama] = FungsiBawaan(nama, fn)
+            self.bawaan_env.nilai[nama] = FungsiBawaan(nama, fn)
+        self.global_ = self.buat_modul_env()
         self.kedalaman = 0
+        self.jalur = list(jalur) if jalur is not None else [os.getcwd()]
+        self.jalur += [d for d in os.environ.get("SATUNUSA_PATH", "").split(os.pathsep) if d]
+        self.modul_dimuat = {}   # nama modul -> Modul (setiap modul hanya dijalankan sekali)
+        self.sedang_dimuat = []  # untuk mendeteksi impor melingkar
+        self.sumber = {}         # path -> isi file, untuk laporan error
 
     def jalankan(self, program, repl=False):
         """Menjalankan daftar pernyataan. Mode repl menampilkan nilai ekspresi (seperti Python)."""
@@ -483,18 +611,20 @@ class Interpreter:
     def _set_nama(self, env, nama, nilai):
         """Mengisi variabel; nama yang dideklarasikan 'global' ditulis ke scope global."""
         if nama in env.nama_global:
-            self.global_.nilai[nama] = nilai
+            env.dasar.nilai[nama] = nilai
         else:
             env.nilai[nama] = nilai
 
     def _cek_tambahan(self, nama, op, env, baris):
         """x += 1 di dalam fungsi pada variabel luar: tolak dengan petunjuk (seperti Python)."""
-        if env is self.global_ or nama in env.nilai or nama in env.nama_global:
+        if env is env.dasar or nama in env.nilai or nama in env.nama_global:
             return
         e = env.induk
         while e is not None:
             if nama in e.nilai:
-                if e is self.global_:
+                if e is self.bawaan_env:
+                    return
+                if e is env.dasar:
                     raise KesalahanJalan(
                         f"Variabel '{nama}' berada di luar fungsi, jadi tidak bisa diubah dengan "
                         f"'{op}=' dari dalam fungsi. Jika memang ingin mengubahnya, "
@@ -572,9 +702,9 @@ class Interpreter:
 
     def _hit_Nama(self, n, env):
         if n.nama in env.nama_global:
-            if n.nama in self.global_.nilai:
-                return self.global_.nilai[n.nama]
-            raise KesalahanJalan(self._pesan_nama(n.nama, self.global_), n.baris)
+            if n.nama in env.dasar.nilai:
+                return env.dasar.nilai[n.nama]
+            raise KesalahanJalan(self._pesan_nama(n.nama, env.dasar), n.baris)
         e = env
         while e is not None:
             if n.nama in e.nilai:
@@ -588,11 +718,121 @@ class Interpreter:
         if not saran:
             saran = difflib.get_close_matches(nama, kandidat, n=1, cutoff=0.7)
         pesan = f"Nama '{nama}' belum didefinisikan."
+        if nama in MODUL_BAWAAN:
+            return pesan + f" Apakah kamu lupa menulis 'impor {nama}' di awal program?"
         if nama in HINT_FUNGSI_LAMA:
             return pesan + f" Di Satunusa '{nama}' berupa method, tulis misalnya: {HINT_FUNGSI_LAMA[nama]}"
         if saran:
             pesan += f" Maksud kamu '{saran[0]}'?"
         return pesan
+
+    # --- modul ---------------------------------------------------------------
+    def buat_modul_env(self):
+        env = Lingkungan(self.bawaan_env)
+        env.dasar = env
+        return env
+
+    def _eks_Impor(self, n, env):
+        modul = self.muat_modul(n.modul, env, n.baris)
+        self._set_nama(env, n.alias or n.modul, modul)
+
+    def _eks_DariImpor(self, n, env):
+        modul = self.muat_modul(n.modul, env, n.baris)
+        for nama, alias in n.nama:
+            self._set_nama(env, alias or nama, self._anggota_modul(modul, nama, n.baris))
+
+    def _anggota_modul(self, modul, nama, baris):
+        if nama in modul.ruang:
+            return modul.ruang[nama]
+        publik = sorted(k for k in modul.ruang if not k.startswith("_"))
+        pesan = f"Modul '{modul.nama}' tidak punya '{nama}'."
+        saran = difflib.get_close_matches(nama, publik, n=1, cutoff=0.6)
+        if saran:
+            pesan += f" Maksud kamu '{saran[0]}'?"
+        elif publik:
+            pesan += " Isi modul: " + ", ".join(publik) + "."
+        raise KesalahanJalan(pesan, baris)
+
+    def _hit_Atribut(self, n, env):
+        objek = self.hitung(n.objek, env)
+        if isinstance(objek, Modul):
+            return self._anggota_modul(objek, n.nama, n.baris)
+        jenis = nama_tipe(objek)
+        tabel = METHOD.get(jenis, {})
+        if n.nama in tabel:
+            raise KesalahanJalan(f"Method '{n.nama}' harus dipanggil dengan tanda ( ), "
+                                 f"misalnya: objek.{n.nama}()", n.baris)
+        pesan = f"{jenis.capitalize()} tidak punya '{n.nama}'."
+        saran = difflib.get_close_matches(n.nama, tabel, n=1, cutoff=0.6)
+        if saran:
+            pesan += f" Maksud kamu method '{saran[0]}()'?"
+        raise KesalahanJalan(pesan, n.baris)
+
+    def _dir_pencarian(self, env):
+        dirs = []
+        if env.dasar.berkas:  # modul yang mengimpor: cari di foldernya dulu
+            dirs.append(os.path.dirname(env.dasar.berkas))
+        dirs.extend(self.jalur)
+        return dirs
+
+    def muat_modul(self, nama, env, baris):
+        if nama in self.modul_dimuat:
+            return self.modul_dimuat[nama]
+        if nama in self.sedang_dimuat:
+            rantai = " -> ".join(self.sedang_dimuat + [nama])
+            raise KesalahanJalan(f"Impor melingkar terdeteksi: {rantai}", baris)
+        dirs = self._dir_pencarian(env)
+        path = next((os.path.abspath(os.path.join(d, nama + ".satu")) for d in dirs
+                     if os.path.isfile(os.path.join(d, nama + ".satu"))), None)
+        if path is not None:
+            modul = self._muat_file(nama, path, baris)
+        elif nama in MODUL_BAWAAN:
+            modul = Modul(nama, MODUL_BAWAAN[nama]())
+        else:
+            raise KesalahanJalan(self._pesan_modul(nama, dirs), baris)
+        self.modul_dimuat[nama] = modul
+        return modul
+
+    def _muat_file(self, nama, path, baris):
+        try:
+            with open(path, encoding="utf-8") as f:
+                kode = f.read()
+        except OSError as e:
+            raise KesalahanJalan(f"Modul '{nama}' tidak bisa dibaca: {e.strerror}", baris)
+        self.sumber[path] = kode
+        try:
+            program = urai(kode)
+        except KesalahanSintaks as e:
+            e.berkas, e.kode = path, kode
+            raise
+        env = self.buat_modul_env()
+        env.berkas = path
+        self.sedang_dimuat.append(nama)
+        try:
+            for p in program:
+                self.eksekusi(p, env)
+        except (KesalahanSintaks, KesalahanJalan) as e:
+            if e.berkas is None:
+                e.berkas, e.kode = path, kode
+            raise
+        finally:
+            self.sedang_dimuat.pop()
+        return Modul(nama, env.nilai, path)
+
+    def _pesan_modul(self, nama, dirs):
+        kandidat = set(MODUL_BAWAAN)
+        for d in dirs:
+            try:
+                kandidat.update(f[:-5] for f in os.listdir(d) if f.endswith(".satu"))
+            except OSError:
+                pass
+        saran = difflib.get_close_matches(nama, sorted(kandidat), n=1, cutoff=0.6)
+        pesan = f"Modul '{nama}' tidak ditemukan."
+        if saran:
+            pesan += f" Maksud kamu '{saran[0]}'?"
+        else:
+            pesan += " Modul bawaan: " + ", ".join(sorted(MODUL_BAWAAN)) + "."
+        return pesan + f" File '{nama}.satu' dicari di: " + ", ".join(dirs)
 
     def _hit_Interpolasi(self, n, env):
         return "".join(b if isinstance(b, str) else tampilkan(self.hitung(b, env))
@@ -703,22 +943,30 @@ class Interpreter:
     def _hit_Panggil(self, n, env):
         fn = self.hitung(n.fungsi, env)
         argumen = [self.hitung(a, env) for a in n.argumen]
+        nama = n.fungsi.nama if isinstance(n.fungsi, Nama) else None
+        return self.panggil(fn, argumen, n.baris, nama)
+
+    def panggil(self, fn, argumen, baris, nama=None):
         if isinstance(fn, FungsiBawaan):
             try:
                 return fn.fn(*argumen)
             except GalatBawaan as e:
-                raise KesalahanJalan(str(e), n.baris)
+                raise KesalahanJalan(str(e), baris)
             except TypeError:
-                raise KesalahanJalan(f"Jumlah argumen untuk '{fn.nama}()' tidak sesuai", n.baris)
+                raise KesalahanJalan(f"Jumlah argumen untuk '{fn.nama}()' tidak sesuai", baris)
+            except (ValueError, ArithmeticError):
+                raise KesalahanJalan(f"Nilai yang diberikan tidak bisa diproses oleh '{fn.nama}()'", baris)
         if isinstance(fn, FungsiPengguna):
-            return self._panggil_pengguna(fn, argumen, n.baris)
-        nama = n.fungsi.nama if isinstance(n.fungsi, Nama) else nama_tipe(fn)
+            return self._panggil_pengguna(fn, argumen, baris)
+        nama = nama or nama_tipe(fn)
         raise KesalahanJalan(f"'{nama}' adalah {nama_tipe(fn)}, bukan fungsi, "
-                             "jadi tidak bisa dipanggil dengan tanda ( )", n.baris)
+                             "jadi tidak bisa dipanggil dengan tanda ( )", baris)
 
     def _hit_PanggilMethod(self, n, env):
         objek = self.hitung(n.objek, env)
         argumen = [self.hitung(a, env) for a in n.argumen]
+        if isinstance(objek, Modul):
+            return self.panggil(self._anggota_modul(objek, n.nama, n.baris), argumen, n.baris, n.nama)
         jenis = nama_tipe(objek)
         tabel = METHOD.get(jenis)
         if tabel is None:
@@ -757,6 +1005,10 @@ class Interpreter:
             self._blok(fn.badan, lokal)
         except _Kembali as k:
             return k.nilai
+        except KesalahanJalan as e:
+            if fn.berkas and e.berkas is None:  # error terjadi di fungsi milik file modul
+                e.berkas, e.kode = fn.berkas, self.sumber.get(fn.berkas)
+            raise
         finally:
             self.kedalaman -= 1
         return None

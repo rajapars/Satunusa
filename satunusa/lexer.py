@@ -10,7 +10,8 @@ KATA_KUNCI = {
     "jika", "lain",                   # percabangan
     "selama", "untuk", "dalam",                 # perulangan
     "hentikan", "lanjutkan", "lewati",          # kontrol perulangan / blok kosong
-    "fungsi", "kembalikan", "global",                     # fungsi
+    "fungsi", "kembalikan", "global",
+    "impor", "dari", "sebagai",                 # modul                     # fungsi
     "Benar", "Salah", "Kosong",                 # nilai literal
     "dan", "atau", "bukan",                     # operator logika
 }
@@ -37,6 +38,8 @@ class KesalahanSintaks(Exception):
     def __init__(self, pesan, baris, kolom):
         super().__init__(f"Baris {baris}, kolom {kolom}: {pesan}")
         self.pesan, self.baris, self.kolom = pesan, baris, kolom
+        self.berkas = None  # diisi bila error berasal dari file modul
+        self.kode = None
 
 
 def _akhir_ekspresi(teks, awal, no):

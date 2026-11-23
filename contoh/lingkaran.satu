@@ -1,0 +1,8 @@
+# Modul buatan sendiri: file .satu biasa yang bisa diimpor dari program lain
+impor matematika
+
+fungsi luas(jari_jari):
+    kembalikan matematika.pi * jari_jari ** 2
+
+fungsi keliling(jari_jari):
+    kembalikan 2 * matematika.pi * jari_jari

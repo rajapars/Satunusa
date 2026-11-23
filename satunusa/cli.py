@@ -4,6 +4,7 @@
     satunusa                -> mode interaktif (REPL)
 """
 import argparse
+import os
 import sys
 
 from . import __version__
@@ -16,13 +17,15 @@ GALAT = (KesalahanSintaks, KesalahanJalan)
 
 def laporkan(e, kode, nama_file):
     """Mencetak error beserta baris kode yang bermasalah."""
+    if e.berkas:  # error berasal dari file modul yang diimpor
+        kode, nama_file = e.kode, e.berkas
     if isinstance(e, KesalahanSintaks):
         jenis, kolom = "Kesalahan penulisan (sintaks)", e.kolom
     else:
         jenis, kolom = "Kesalahan saat program berjalan", None
-    baris_kode = kode.split("\n")
+    baris_kode = (kode or "").split("\n")
     print(f"\n{jenis} di {nama_file}, baris {e.baris}:", file=sys.stderr)
-    if 1 <= e.baris <= len(baris_kode):
+    if kode and 1 <= e.baris <= len(baris_kode):
         print(f"    {baris_kode[e.baris - 1]}", file=sys.stderr)
         if kolom:
             print("    " + " " * (kolom - 1) + "^", file=sys.stderr)
@@ -40,7 +43,7 @@ def jalankan_file(path):
         print(f"File '{path}' tidak bisa dibaca: {e.strerror}", file=sys.stderr)
         return 1
     try:
-        Interpreter().jalankan(urai(kode))
+        Interpreter(jalur=[os.path.dirname(os.path.abspath(path))]).jalankan(urai(kode))
     except GALAT as e:
         laporkan(e, kode, path)
         return 1

@@ -1,0 +1,9 @@
+impor lingkaran
+dari matematika impor akar, kpk
+impor acak sebagai undi
+
+r = 5
+cetak(f"Luas lingkaran: {lingkaran.luas(r).bulatkan(2)}")
+cetak(f"Keliling: {lingkaran.keliling(r).bulatkan(2)}")
+cetak(f"Akar 144 = {akar(144)}, KPK(4, 6) = {kpk(4, 6)}")
+cetak(f"Angka acak 1-6: {undi.bulat(1, 6)}")

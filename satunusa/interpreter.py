@@ -139,7 +139,10 @@ def _cetak(*arg):
 
 
 def _masukan(pesan=""):
-    return input(tampilkan(pesan))
+    try:
+        return input(tampilkan(pesan))
+    except EOFError:
+        raise GalatBawaan("Tidak ada masukan yang bisa dibaca (masukan sudah habis)")
 
 
 def _rentang(*arg):
@@ -642,6 +645,14 @@ class Interpreter:
                     f"lokal) sebelum 'global'. Tulis 'global {nama}' di baris paling awal fungsi",
                     n.baris)
             env.nama_global.add(nama)
+
+    def _eks_Coba(self, n, env):
+        try:
+            self._blok(n.badan, env)
+        except KesalahanJalan as e:  # hanya error saat program berjalan; hentikan/kembalikan lolos
+            if n.nama_galat:
+                self._set_nama(env, n.nama_galat, e.pesan)
+            self._blok(n.penangkap, env)
 
     def _eks_Jika(self, n, env):
         for kondisi, badan in n.cabang:

@@ -11,7 +11,8 @@ KATA_KUNCI = {
     "selama", "untuk", "dalam",                 # perulangan
     "hentikan", "lanjutkan", "lewati",          # kontrol perulangan / blok kosong
     "fungsi", "kembalikan", "global",
-    "impor", "dari", "sebagai",                 # modul                     # fungsi
+    "impor", "dari", "sebagai",                 # modul
+    "coba", "tangkap",                          # penanganan error                     # fungsi
     "Benar", "Salah", "Kosong",                 # nilai literal
     "dan", "atau", "bukan",                     # operator logika
 }

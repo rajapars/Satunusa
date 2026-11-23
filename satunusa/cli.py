@@ -70,8 +70,8 @@ def repl():
         if not baris.strip():
             continue
         kode = baris
-        kata_pertama = baris.split()[0]
-        if baris.rstrip().endswith(":") or kata_pertama in ("jika", "selama", "untuk", "fungsi"):
+        kata_pertama = baris.split()[0].rstrip(":")  # "coba:" -> "coba"
+        if baris.rstrip().endswith(":") or kata_pertama in ("jika", "selama", "untuk", "fungsi", "coba"):
             # perintah bersusun: lanjut sampai baris kosong (supaya "lain" bisa ditulis sesudahnya)
             try:
                 while True:

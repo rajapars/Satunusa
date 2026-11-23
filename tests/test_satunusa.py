@@ -3,9 +3,11 @@ import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from unittest import mock
 
 from satunusa.interpreter import Interpreter, KesalahanJalan
 from satunusa.lexer import KesalahanSintaks
+from satunusa.cli import repl
 from satunusa.parser import urai
 
 
@@ -382,6 +384,71 @@ class UjiSatuBaris(unittest.TestCase):
         self.galat("x = 1\njika x = 1: cetak(1)", KesalahanSintaks, "==")
         self.galat("jika Benar: hentikan", KesalahanSintaks, "perulangan")
         self.galat("jika Benar: kembalikan 1", KesalahanSintaks, "di dalam fungsi")
+
+
+class UjiCoba(unittest.TestCase):
+    def cek(self, kode, diharapkan):
+        self.assertEqual(jalankan(kode), diharapkan)
+
+    def galat(self, kode, jenis, pola):
+        with self.assertRaisesRegex(jenis, pola):
+            jalankan(kode)
+
+    def test_dasar(self):
+        self.cek('coba:\n    x = 1 / 0\ntangkap:\n    cetak("gagal")\ncetak("lanjut")\n', "gagal\nlanjut\n")
+
+    def test_tanpa_error_tangkap_dilewati(self):
+        self.cek('coba:\n    cetak("ok")\ntangkap:\n    cetak("gagal")\n', "ok\n")
+
+    def test_perintah_sebelum_error_tetap_jalan(self):
+        self.cek('coba:\n    cetak("a")\n    cetak(1 / 0)\n    cetak("b")\ntangkap:\n    cetak("c")\n', "a\nc\n")
+
+    def test_tangkap_sebagai(self):
+        self.cek("coba:\n    cetak(1 / 0)\ntangkap sebagai g:\n    cetak(g)\n", "Tidak bisa membagi dengan nol\n")
+        self.cek('coba:\n    bulat("abc")\ntangkap sebagai g:\n    cetak(g)\n',
+                 'Tidak bisa mengubah "abc" menjadi bilangan bulat\n')
+
+    def test_satu_baris(self):
+        self.cek('coba: cetak(1 / 0)\ntangkap: cetak("gagal")\n', "gagal\n")
+
+    def test_hentikan_lanjutkan_di_dalam_coba(self):
+        kode = ("untuk n dalam [1, 0, 2, 0, 5]:\n    coba:\n        jika n == 5: hentikan\n"
+                "        cetak(10 / n)\n    tangkap:\n        lanjutkan\n")
+        self.cek(kode, "10.0\n5.0\n")
+
+    def test_kembalikan_di_dalam_coba_dan_tangkap(self):
+        kode = ("fungsi aman_bagi(a, b):\n    coba:\n        kembalikan a / b\n    tangkap:\n"
+                "        kembalikan Kosong\ncetak(aman_bagi(6, 3), aman_bagi(1, 0))\n")
+        self.cek(kode, "2.0 Kosong\n")
+
+    def test_bersarang_dan_error_di_dalam_tangkap(self):
+        kode = ("coba:\n    coba:\n        x = 1 / 0\n    tangkap:\n        y = tidak_ada\n"
+                'tangkap sebagai g:\n    cetak("belum didefinisikan" dalam g)\n')
+        self.cek(kode, "Benar\n")
+
+    def test_error_modul_dan_rekursi_bisa_ditangkap(self):
+        self.cek('coba:\n    impor xyz_tidak_ada\ntangkap sebagai g:\n    cetak("tidak ditemukan" dalam g)\n', "Benar\n")
+        kode = ('fungsi f(n):\n    kembalikan f(n + 1)\ncoba:\n    f(0)\ntangkap sebagai g:\n'
+                '    cetak("terlalu dalam" dalam g)\ncetak("hidup")\n')
+        self.cek(kode, "Benar\nhidup\n")
+
+    def test_masukan_habis_bisa_ditangkap(self):
+        with mock.patch("builtins.input", side_effect=EOFError):
+            self.cek('coba:\n    x = masukan("? ")\ntangkap sebagai g:\n    cetak("habis" dalam g)\n', "Benar\n")
+
+    def test_repl_blok_satu_baris_menunggu_tangkap(self):
+        masukan = ["coba: cetak(1 / 0)", "tangkap sebagai g: cetak(g)", "", "keluar"]
+        keluaran = io.StringIO()
+        with mock.patch("builtins.input", side_effect=masukan), redirect_stdout(keluaran):
+            repl()
+        self.assertIn("Tidak bisa membagi dengan nol", keluaran.getvalue())
+
+    def test_error_sintaks(self):
+        self.galat("coba:\n    lewati\ncetak(1)", KesalahanSintaks, "harus diikuti blok 'tangkap'")
+        self.galat("tangkap:\n    lewati", KesalahanSintaks, "tepat setelah blok 'coba'")
+        self.galat("coba:\n    lewati\ntangkap sebagai:\n    lewati", KesalahanSintaks, "nama setelah 'sebagai'")
+        self.galat("jika Benar: coba: lewati", KesalahanSintaks, "hanya boleh satu perintah sederhana")
+        self.galat("coba:\n    x = = 1\ntangkap: lewati", KesalahanSintaks, "tidak valid")
 
 
 if __name__ == "__main__":

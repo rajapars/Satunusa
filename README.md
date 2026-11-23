@@ -47,6 +47,20 @@ cetak("halo".huruf_besar(), daftar.panjang())
 cetak(f"Halo {nama}, umurmu {umur + 1}")   # teks f: ekspresi di dalam { }
 ```
 
+Penanganan error: kode di blok `coba` dijalankan; jika terjadi error saat program berjalan,
+program tidak berhenti melainkan pindah ke blok `tangkap`. Tulis `tangkap sebagai nama` untuk
+menyimpan pesan error (berupa teks) di variabel `nama`.
+
+```
+coba:
+    umur = bulat(masukan("Umur: "))
+tangkap sebagai galat:
+    cetak(f"Gagal: {galat}")
+```
+
+`hentikan`, `lanjutkan`, dan `kembalikan` tetap bekerja di dalam `coba`/`tangkap`. Kesalahan
+penulisan (sintaks) tidak bisa ditangkap karena terdeteksi sebelum program berjalan.
+
 Satu baris: isi `jika`, `lain jika`, `lain`, `selama`, `untuk`, dan `fungsi` boleh ditulis sesudah
 `:` di baris yang sama, asalkan hanya satu perintah sederhana (bukan `jika`/`selama`/`untuk`/`fungsi`
 lain). Contoh: `jika x > 5: cetak("besar")`.

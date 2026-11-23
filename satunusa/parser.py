@@ -156,6 +156,14 @@ class Global:
 
 
 @dataclass
+class Coba:
+    badan: list
+    nama_galat: object  # nama variabel penampung pesan error, atau None
+    penangkap: list
+    baris: int
+
+
+@dataclass
 class Impor:
     modul: str
     alias: object  # nama lain atau None
@@ -293,10 +301,14 @@ class Parser:
                 return self.pernyataan_impor()
             if k == "dari":
                 return self.pernyataan_dari()
+            if k == "coba":
+                return self.pernyataan_coba()
             if k in ("hentikan", "lanjutkan", "lewati"):
                 return self.pernyataan_kontrol()
             if k == "lain":
                 self.galat("'lain' harus berada tepat setelah blok 'jika' dengan indentasi yang sama")
+            if k == "tangkap":
+                self.galat("'tangkap' harus berada tepat setelah blok 'coba' dengan indentasi yang sama")
         return self.pernyataan_sederhana()
 
     def pernyataan_sederhana(self):
@@ -326,6 +338,19 @@ class Parser:
         self.maju()
         self.akhir_baris()
         return {"hentikan": Hentikan, "lanjutkan": Lanjutkan, "lewati": Lewati}[t.nilai](t.baris)
+
+    def pernyataan_coba(self):
+        awal = self.maju()
+        badan = self.blok("coba")
+        if not self.adalah_kata("tangkap"):
+            self.galat("Blok 'coba' harus diikuti blok 'tangkap' dengan indentasi yang sama", awal)
+        self.maju()
+        nama = None
+        if self.adalah_kata("sebagai"):
+            self.maju()
+            nama = self.harap_nama("setelah 'sebagai'").nilai
+        penangkap = self.blok("tangkap")
+        return Coba(badan, nama, penangkap, awal.baris)
 
     def pernyataan_impor(self):
         awal = self.maju()
@@ -384,7 +409,7 @@ class Parser:
     def pernyataan_satu_baris(self, nama):
         """Isi blok yang ditulis sesudah ':' di baris yang sama (hanya satu perintah sederhana)."""
         t = self.sekarang
-        if t.jenis == "KATA_KUNCI" and t.nilai in ("jika", "lain", "selama", "untuk", "fungsi"):
+        if t.jenis == "KATA_KUNCI" and t.nilai in ("jika", "lain", "selama", "untuk", "fungsi", "coba"):
             self.galat(f"Pada penulisan satu baris, isi '{nama}' hanya boleh satu perintah sederhana. "
                        f"Tulis '{t.nilai}' di baris baru dengan indentasi")
         return self.pernyataan()

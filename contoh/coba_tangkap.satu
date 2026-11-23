@@ -1,0 +1,17 @@
+# coba / tangkap: program tidak berhenti walau terjadi error
+fungsi bagi(a, b):
+    coba:
+        kembalikan a / b
+    tangkap sebagai galat:
+        cetak(f"Peringatan: {galat}")
+        kembalikan Kosong
+
+cetak(bagi(10, 4))
+cetak(bagi(1, 0))
+
+untuk teks_angka dalam ["12", "tiga", "7"]:
+    coba:
+        cetak(f"{teks_angka} + 1 = {bulat(teks_angka) + 1}")
+    tangkap:
+        cetak(f"'{teks_angka}' bukan angka, dilewati")
+cetak("Selesai")

@@ -7,7 +7,7 @@ indentasi seperti Python.
 from dataclasses import dataclass
 
 KATA_KUNCI = {
-    "jika", "lajika", "lain",                   # percabangan
+    "jika", "lain",                   # percabangan
     "selama", "untuk", "dalam",                 # perulangan
     "hentikan", "lanjutkan", "lewati",          # kontrol perulangan / blok kosong
     "fungsi", "kembalikan",                     # fungsi
@@ -148,7 +148,7 @@ if __name__ == "__main__":
 fungsi sapa(nama):
     jika nama == "Budi":
         cetak("Halo, Budi!")
-    lajika nama == "Ani":
+    lain jika nama == "Ani":
         cetak("Halo, Ani!")
     lain:
         cetak("Halo,", nama)

@@ -22,7 +22,7 @@ x += 1                        # += -= *= /=
 
 jika x > 5:                   # percabangan
     cetak("besar")
-lajika x == 5:
+lain jika x == 5:
     cetak("pas")
 lain:
     cetak("kecil")

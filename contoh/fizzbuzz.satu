@@ -1,9 +1,9 @@
 untuk i dalam rentang(1, 16):
     jika i % 15 == 0:
         cetak("FizzBuzz")
-    lajika i % 3 == 0:
+    lain jika i % 3 == 0:
         cetak("Fizz")
-    lajika i % 5 == 0:
+    lain jika i % 5 == 0:
         cetak("Buzz")
     lain:
         cetak(i)

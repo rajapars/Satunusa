@@ -5,7 +5,7 @@ nama_nama = ["Budi", "Ani", "Citra"]
 fungsi predikat(angka):
     jika angka >= 90:
         kembalikan "A"
-    lajika angka >= 75:
+    lain jika angka >= 75:
         kembalikan "B"
     lain:
         kembalikan "C"

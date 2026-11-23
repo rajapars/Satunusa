@@ -93,7 +93,7 @@ class Tetapkan:
 
 @dataclass
 class Jika:
-    cabang: list  # daftar (kondisi, badan) untuk 'jika' dan 'lajika'
+    cabang: list  # daftar (kondisi, badan) untuk 'jika' dan 'lain jika'
     lain: object  # badan 'lain' atau None
     baris: int
 
@@ -196,6 +196,11 @@ class Parser:
         t = self.sekarang
         return t.jenis == "KATA_KUNCI" and t.nilai in nilai
 
+    def intip_kata(self, nilai):
+        """Apakah token sesudah token sekarang adalah kata kunci `nilai`?"""
+        t = self.token[min(self.pos + 1, len(self.token) - 1)]
+        return t.jenis == "KATA_KUNCI" and t.nilai == nilai
+
     def harap_op(self, nilai, konteks):
         if not self.adalah_op(nilai):
             self.galat(
@@ -240,8 +245,8 @@ class Parser:
                 return self.pernyataan_kembalikan()
             if k in ("hentikan", "lanjutkan", "lewati"):
                 return self.pernyataan_kontrol()
-            if k in ("lajika", "lain"):
-                self.galat(f"'{k}' harus berada tepat setelah blok 'jika' dengan indentasi yang sama")
+            if k == "lain":
+                self.galat("'lain' harus berada tepat setelah blok 'jika' dengan indentasi yang sama")
         return self.pernyataan_sederhana()
 
     def pernyataan_sederhana(self):
@@ -286,8 +291,6 @@ class Parser:
         if self.adalah_op("="):
             self.galat(f"Untuk membandingkan nilai di '{nama}' gunakan '==' "
                        "(tanda '=' dipakai untuk mengisi variabel)")
-        if nama == "lain" and self.adalah_kata("jika"):
-            self.galat("Untuk 'lain jika' tulis 'lajika' (satu kata)")
         if not self.adalah_op(":"):
             self.galat(f"Kamu lupa menulis ':' di akhir baris '{nama}' "
                        f"(ditemukan {deskripsi(self.sekarang)})")
@@ -311,10 +314,11 @@ class Parser:
         cabang = []
         kondisi = self.ekspresi()
         cabang.append((kondisi, self.blok("jika")))
-        while self.adalah_kata("lajika"):
-            self.maju()
+        while self.adalah_kata("lain") and self.intip_kata("jika"):
+            self.maju()  # 'lain'
+            self.maju()  # 'jika'
             kondisi = self.ekspresi()
-            cabang.append((kondisi, self.blok("lajika")))
+            cabang.append((kondisi, self.blok("lain jika")))
         lain = None
         if self.adalah_kata("lain"):
             self.maju()

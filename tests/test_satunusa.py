@@ -26,8 +26,14 @@ class UjiProgram(unittest.TestCase):
                  'Benar Salah Kosong [1, "a", Benar] {"k": 1}\n')
 
     def test_percabangan(self):
-        self.cek('x = 5\njika x < 3:\n    cetak("kecil")\nlajika x < 10:\n    cetak("sedang")\n'
+        self.cek('x = 5\njika x < 3:\n    cetak("kecil")\nlain jika x < 10:\n    cetak("sedang")\n'
                  'lain:\n    cetak("besar")\n', "sedang\n")
+
+    def test_lain_jika_berantai(self):
+        kode = ("untuk n dalam [1, 5, 50]:\n    jika n < 3:\n        cetak(\"a\")\n"
+                "    lain jika n < 10:\n        cetak(\"b\")\n    lain jika n < 20:\n"
+                "        cetak(\"c\")\n    lain:\n        cetak(\"d\")\n")
+        self.cek(kode, "a\nb\nd\n")
 
     def test_selama_hentikan_lanjutkan(self):
         kode = ("i = 0\nselama Benar:\n    i += 1\n    jika i == 2:\n        lanjutkan\n"
@@ -71,7 +77,9 @@ class UjiError(unittest.TestCase):
         self.galat("x = 1 +", KesalahanSintaks, "tidak valid")
         self.galat("jika Benar\n    cetak(1)", KesalahanSintaks, "lupa menulis ':'")
         self.galat("jika x = 1:\n    lewati", KesalahanSintaks, "==")
-        self.galat("jika Benar:\n    lewati\nlain jika Benar:\n    lewati", KesalahanSintaks, "lajika")
+        self.galat("lain:\n    lewati", KesalahanSintaks, "tepat setelah blok 'jika'")
+        self.galat("jika Benar:\n    lewati\nlain jika Benar\n    lewati", KesalahanSintaks,
+                   "akhir baris 'lain jika'")
         self.galat("hentikan", KesalahanSintaks, "perulangan")
         self.galat("kembalikan 1", KesalahanSintaks, "di dalam fungsi")
         self.galat("cetak(1 < 2 < 3)", KesalahanSintaks, "berantai")

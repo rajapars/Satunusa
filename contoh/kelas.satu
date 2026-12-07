@@ -1,0 +1,36 @@
+# Kelas dan objek
+kelas Hewan:
+    jumlah = 0
+
+    fungsi awal(diri, nama):
+        diri.nama = nama
+        Hewan.jumlah += 1
+
+    fungsi bicara(diri):
+        kembalikan "..."
+
+    fungsi perkenalan(diri):
+        kembalikan f"{diri.nama} berkata {diri.bicara()}"
+
+kelas Kucing(Hewan):
+    fungsi bicara(diri):
+        kembalikan "meong"
+
+kelas Anjing(Hewan):
+    fungsi awal(diri, nama, trik):
+        Hewan.awal(diri, nama)
+        diri.trik = trik
+
+    fungsi bicara(diri):
+        kembalikan "guk guk"
+
+    fungsi ke_teks(diri):
+        kembalikan f"Anjing {diri.nama} (bisa {diri.trik})"
+
+hewan = [Kucing("Tom"), Anjing("Rex", "duduk"), Hewan("Makhluk")]
+untuk h dalam hewan:
+    cetak(h.perkenalan())
+
+cetak(hewan[1])
+cetak(f"Jumlah hewan: {Hewan.jumlah}")
+cetak(adalah(hewan[0], Hewan), adalah(hewan[2], Kucing))

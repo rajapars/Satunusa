@@ -1,0 +1,90 @@
+{
+  "name": "satunusa",
+  "displayName": "Satunusa",
+  "description": "Pewarnaan sintaks, snippet, garis merah langsung, perbaikan cepat, hover, dan autocomplete untuk Satunusa, bahasa pemrograman berbahasa Indonesia",
+  "version": "0.3.0",
+  "publisher": "satunusa",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.60.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "keywords": [
+    "satunusa",
+    "bahasa indonesia",
+    "pendidikan"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "satunusa",
+        "aliases": [
+          "Satunusa",
+          "satunusa"
+        ],
+        "extensions": [
+          ".satu"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "satunusa",
+        "scopeName": "source.satunusa",
+        "path": "./syntaxes/satunusa.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "satunusa",
+        "path": "./snippets/satunusa.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "satunusa.mulaiUlangServer",
+        "title": "Satunusa: Mulai ulang server bahasa"
+      }
+    ],
+    "configuration": {
+      "title": "Satunusa",
+      "properties": {
+        "satunusa.aktifkanServer": {
+          "type": "boolean",
+          "default": true,
+          "description": "Jalankan server bahasa untuk garis merah dan perbaikan cepat."
+        },
+        "satunusa.python": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Perintah atau jalur Python untuk server bahasa. Kosong: python3 (Windows: python)."
+        },
+        "satunusa.jalurProyek": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Folder proyek Satunusa (yang berisi folder 'satunusa'). Kosongkan bila Satunusa sudah dipasang dengan pip."
+        }
+      }
+    }
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:satunusa"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Server bahasa menjalankan Python dari pengaturan Anda, jadi hanya aktif di ruang kerja yang dipercaya. Pewarnaan sintaks dan snippet tetap bekerja.",
+      "restrictedConfigurations": [
+        "satunusa.python",
+        "satunusa.jalurProyek"
+      ]
+    }
+  }
+}

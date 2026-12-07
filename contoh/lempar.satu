@@ -1,0 +1,15 @@
+# lempar: membuat error sendiri; akhirnya: kode yang selalu dijalankan
+fungsi buat_akun(nama, umur):
+    jika nama == "": lempar "Nama tidak boleh kosong"
+    jika umur < 0: lempar f"Umur tidak boleh negatif: {umur}"
+    kembalikan {"nama": nama, "umur": umur}
+
+pengguna = [["Budi", 17], ["", 20], ["Ani", -3]]
+untuk data dalam pengguna:
+    coba:
+        akun = buat_akun(data[0], data[1])
+        cetak(f"Akun dibuat: {akun}")
+    tangkap sebagai galat:
+        cetak(f"Gagal membuat akun: {galat}")
+    akhirnya:
+        cetak("--- selesai memproses ---")

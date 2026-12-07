@@ -10,9 +10,9 @@ KATA_KUNCI = {
     "jika", "lain",                   # percabangan
     "selama", "untuk", "dalam",                 # perulangan
     "hentikan", "lanjutkan", "lewati",          # kontrol perulangan / blok kosong
-    "fungsi", "kembalikan", "global",
+    "fungsi", "kembalikan", "global", "nonlocal",
     "impor", "dari", "sebagai",                 # modul
-    "coba", "tangkap",                          # penanganan error                     # fungsi
+    "coba", "tangkap", "akhirnya", "lempar",    # penanganan error                     # fungsi
     "Benar", "Salah", "Kosong",                 # nilai literal
     "dan", "atau", "bukan",                     # operator logika
 }
@@ -41,6 +41,7 @@ class KesalahanSintaks(Exception):
         self.pesan, self.baris, self.kolom = pesan, baris, kolom
         self.berkas = None  # diisi bila error berasal dari file modul
         self.kode = None
+        self.saran = None  # perbaikan otomatis untuk editor (kamus), bila ada
 
 
 def _akhir_ekspresi(teks, awal, no):

@@ -1,0 +1,23 @@
+# tangkap bisa memilih jenis kesalahan; lempar bisa membawa jenisnya
+fungsi bagi(a, b):
+    coba:
+        kembalikan a / b
+    tangkap KesalahanNol:
+        cetak("  pembagi tidak boleh nol")
+    tangkap KesalahanTipe sebagai galat:
+        cetak(f"  jenis nilai tidak cocok: {galat}")
+    kembalikan Kosong
+
+cetak(bagi(10, 4))
+cetak(bagi(1, 0))
+cetak(bagi("a", 2))
+
+fungsi periksa_umur(umur):
+    jika umur < 0: lempar KesalahanNilai("Umur tidak boleh negatif")
+    kembalikan umur
+
+untuk umur dalam [20, -5]:
+    coba:
+        cetak(f"Umur valid: {periksa_umur(umur)}")
+    tangkap KesalahanNilai sebagai galat:
+        cetak(f"Nilai ditolak ({galat.jenis}): {galat.pesan}")

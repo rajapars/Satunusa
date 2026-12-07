@@ -3,8 +3,9 @@
 Teknik: recursive descent. Setiap tingkat prioritas operator punya satu method,
 dari yang paling lemah (atau) sampai yang paling kuat (pemanggilan fungsi, indeks).
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from .kesalahan import menangkap_semua
 from .lexer import KesalahanSintaks, tokenisasi
 
 # ----------------------------------------------------------------------------
@@ -22,6 +23,7 @@ class Literal:
 class Nama:
     nama: str
     baris: int
+    kolom: int = 0
 
 
 @dataclass
@@ -42,6 +44,7 @@ class Biner:
     kiri: object
     kanan: object
     baris: int
+    kolom: int = 0
 
 
 @dataclass
@@ -150,16 +153,45 @@ class Kembalikan:
 
 
 @dataclass
+class DefKelas:
+    nama: str
+    induk: object  # ekspresi kelas induk atau None
+    badan: list
+    baris: int
+
+
+@dataclass
 class Global:
     nama: list
     baris: int
 
 
 @dataclass
+class Nonlocal:
+    nama: list
+    baris: int
+
+
+@dataclass
+class Tangkap:
+    jenis: list   # nama jenis kesalahan yang ditangkap; kosong = semua
+    nama: object  # nama variabel penampung kesalahan, atau None
+    badan: list
+    baris: int
+    posisi_jenis: list = field(default_factory=list)  # (baris, kolom) tiap nama jenis
+
+
+@dataclass
 class Coba:
     badan: list
-    nama_galat: object  # nama variabel penampung pesan error, atau None
-    penangkap: list
+    tangkap: list     # daftar Tangkap (dicoba berurutan)
+    akhirnya: object  # blok 'akhirnya' atau None
+    baris: int
+
+
+@dataclass
+class Lempar:
+    nilai: object  # None = lempar ulang error yang sedang ditangani
     baris: int
 
 
@@ -168,6 +200,7 @@ class Impor:
     modul: str
     alias: object  # nama lain atau None
     baris: int
+    posisi_modul: tuple = (0, 0)  # (baris, kolom) nama modul
 
 
 @dataclass
@@ -175,6 +208,8 @@ class DariImpor:
     modul: str
     nama: list  # daftar (nama, alias)
     baris: int
+    posisi_modul: tuple = (0, 0)
+    posisi_nama: list = field(default_factory=list)  # (baris, kolom) tiap nama yang diimpor
 
 
 @dataclass
@@ -224,6 +259,7 @@ class Parser:
         self.pos = 0
         self.kedalaman_fungsi = 0
         self.kedalaman_loop = 0
+        self.kedalaman_tangkap = 0
 
     # --- utilitas ---------------------------------------------------------
     @property
@@ -236,9 +272,12 @@ class Parser:
             self.pos += 1
         return tok
 
-    def galat(self, pesan, tok=None):
+    def galat(self, pesan, tok=None, saran=None):
+        """saran: perbaikan otomatis untuk editor, misalnya {"jenis": "ganti", "teks": "==", "judul": "..."}."""
         tok = tok or self.sekarang
-        raise KesalahanSintaks(pesan, tok.baris, tok.kolom)
+        e = KesalahanSintaks(pesan, tok.baris, tok.kolom)
+        e.saran = saran
+        raise e
 
     def adalah_op(self, *nilai):
         t = self.sekarang
@@ -283,6 +322,8 @@ class Parser:
         t = self.sekarang
         if t.jenis == "INDENT":
             self.galat("Indentasi tidak diharapkan di sini (baris ini bukan bagian dari blok manapun)")
+        if self.adalah_awal_kelas():
+            return self.pernyataan_kelas()
         if t.jenis == "KATA_KUNCI":
             k = t.nilai
             if k == "jika":
@@ -297,31 +338,37 @@ class Parser:
                 return self.pernyataan_kembalikan()
             if k == "global":
                 return self.pernyataan_global()
+            if k == "nonlocal":
+                return self.pernyataan_nonlocal()
             if k == "impor":
                 return self.pernyataan_impor()
             if k == "dari":
                 return self.pernyataan_dari()
             if k == "coba":
                 return self.pernyataan_coba()
+            if k == "lempar":
+                return self.pernyataan_lempar()
             if k in ("hentikan", "lanjutkan", "lewati"):
                 return self.pernyataan_kontrol()
             if k == "lain":
                 self.galat("'lain' harus berada tepat setelah blok 'jika' dengan indentasi yang sama")
             if k == "tangkap":
                 self.galat("'tangkap' harus berada tepat setelah blok 'coba' dengan indentasi yang sama")
+            if k == "akhirnya":
+                self.galat("'akhirnya' harus berada setelah blok 'coba' atau 'tangkap' dengan indentasi yang sama")
         return self.pernyataan_sederhana()
 
     def pernyataan_sederhana(self):
         awal = self.sekarang
         ekspr = self.ekspresi()
         if self.adalah_op("="):
-            if not isinstance(ekspr, (Nama, Indeks)):
-                self.galat("Sebelah kiri '=' harus berupa nama variabel (atau elemen daftar), "
+            if not isinstance(ekspr, (Nama, Indeks, Atribut)):
+                self.galat("Sebelah kiri '=' harus berupa nama variabel (atau elemen daftar atau atribut objek), "
                            "misalnya: x = 5")
             self.maju()
             node = Tetapkan(ekspr, self.ekspresi(), awal.baris)
         elif self.adalah_op(*OP_TUGAS):
-            if not isinstance(ekspr, (Nama, Indeks)):
+            if not isinstance(ekspr, (Nama, Indeks, Atribut)):
                 self.galat("Sebelah kiri operator ini harus berupa nama variabel, misalnya: x += 1")
             op = self.maju().nilai[0]  # "+=" -> "+"
             nilai = self.ekspresi()
@@ -342,36 +389,106 @@ class Parser:
     def pernyataan_coba(self):
         awal = self.maju()
         badan = self.blok("coba")
-        if not self.adalah_kata("tangkap"):
-            self.galat("Blok 'coba' harus diikuti blok 'tangkap' dengan indentasi yang sama", awal)
-        self.maju()
-        nama = None
-        if self.adalah_kata("sebagai"):
+        daftar, akhirnya = [], None
+        while self.adalah_kata("tangkap"):
+            t = self.maju()
+            if daftar and menangkap_semua(daftar[-1].jenis):
+                self.galat("Blok 'tangkap' ini tidak akan pernah dijalankan karena 'tangkap' sebelumnya "
+                           "sudah menangkap semua jenis kesalahan. Taruh 'tangkap' tanpa jenis "
+                           "di paling akhir", t)
+            jenis, posisi = [], []
+            if self.sekarang.jenis == "NAMA":
+                while True:
+                    tok = self.harap_nama("jenis kesalahan setelah 'tangkap'")
+                    jenis.append(tok.nilai)
+                    posisi.append((tok.baris, tok.kolom))
+                    if self.adalah_op(","):
+                        self.maju()
+                        continue
+                    break
+            nama = None
+            if self.adalah_kata("sebagai"):
+                self.maju()
+                nama = self.harap_nama("setelah 'sebagai'").nilai
+            self.kedalaman_tangkap += 1
+            try:
+                isi = self.blok("tangkap")
+            finally:
+                self.kedalaman_tangkap -= 1
+            daftar.append(Tangkap(jenis, nama, isi, t.baris, posisi))
+        if self.adalah_kata("akhirnya"):
             self.maju()
-            nama = self.harap_nama("setelah 'sebagai'").nilai
-        penangkap = self.blok("tangkap")
-        return Coba(badan, nama, penangkap, awal.baris)
+            akhirnya = self.blok("akhirnya")
+        if not daftar and akhirnya is None:
+            self.galat("Blok 'coba' harus diikuti blok 'tangkap' atau 'akhirnya' "
+                       "dengan indentasi yang sama", awal)
+        return Coba(badan, daftar, akhirnya, awal.baris)
+
+    def pernyataan_lempar(self):
+        t = self.maju()
+        if self.sekarang.jenis in ("NEWLINE", "EOF"):
+            if self.kedalaman_tangkap == 0:
+                self.galat("'lempar' tanpa nilai hanya bisa dipakai di dalam blok 'tangkap' "
+                           "(untuk melempar ulang error). Tulis pesannya, misalnya: "
+                           "lempar \"Ada masalah\"", t)
+            self.akhir_baris()
+            return Lempar(None, t.baris)
+        nilai = self.ekspresi()
+        self.akhir_baris()
+        return Lempar(nilai, t.baris)
+
+    def adalah_awal_kelas(self):
+        """'kelas' adalah kata kunci kontekstual: hanya jika diikuti nama (kelas Hewan:)."""
+        t = self.sekarang
+        depan = self.token[min(self.pos + 1, len(self.token) - 1)]
+        return t.jenis == "NAMA" and t.nilai == "kelas" and depan.jenis == "NAMA"
+
+    def pernyataan_kelas(self):
+        awal = self.maju()
+        nama = self.harap_nama("kelas setelah kata 'kelas'")
+        induk = None
+        if self.adalah_op("("):
+            self.maju()
+            induk = self.ekspresi()
+            self.harap_op(")", "untuk menutup induk kelas")
+        badan = self.blok("kelas")
+        for p in badan:
+            if isinstance(p, Fungsi):
+                if not p.param:
+                    raise KesalahanSintaks(
+                        f"Method '{p.nama}' harus punya parameter pertama untuk menerima objeknya "
+                        f"(biasanya 'diri'), misalnya: fungsi {p.nama}(diri):", p.baris, 1)
+            elif isinstance(p, Tetapkan) and isinstance(p.target, Nama):
+                pass
+            elif not isinstance(p, Lewati):
+                raise KesalahanSintaks("Di dalam kelas hanya boleh ada fungsi (method), pengisian variabel "
+                                       "kelas (x = ...), dan 'lewati'", p.baris, 1)
+        return DefKelas(nama.nilai, induk, badan, awal.baris)
 
     def pernyataan_impor(self):
         awal = self.maju()
-        modul = self.harap_nama("modul setelah 'impor'").nilai
+        tok_modul = self.harap_nama("modul setelah 'impor'")
+        modul = tok_modul.nilai
         alias = None
         if self.adalah_kata("sebagai"):
             self.maju()
             alias = self.harap_nama("setelah 'sebagai'").nilai
         self.akhir_baris()
-        return Impor(modul, alias, awal.baris)
+        return Impor(modul, alias, awal.baris, (tok_modul.baris, tok_modul.kolom))
 
     def pernyataan_dari(self):
         awal = self.maju()
-        modul = self.harap_nama("modul setelah 'dari'").nilai
+        tok_modul = self.harap_nama("modul setelah 'dari'")
+        modul = tok_modul.nilai
         if not self.adalah_kata("impor"):
             self.galat(f"Setelah 'dari {modul}' harus ada kata 'impor', "
                        f"tetapi ditemukan {deskripsi(self.sekarang)}")
         self.maju()
-        daftar = []
+        daftar, posisi = [], []
         while True:
-            nama = self.harap_nama("yang diimpor setelah 'impor'").nilai
+            tok_nama = self.harap_nama("yang diimpor setelah 'impor'")
+            nama = tok_nama.nilai
+            posisi.append((tok_nama.baris, tok_nama.kolom))
             alias = None
             if self.adalah_kata("sebagai"):
                 self.maju()
@@ -382,7 +499,22 @@ class Parser:
                 continue
             break
         self.akhir_baris()
-        return DariImpor(modul, daftar, awal.baris)
+        return DariImpor(modul, daftar, awal.baris, (tok_modul.baris, tok_modul.kolom), posisi)
+
+    def pernyataan_nonlocal(self):
+        t = self.sekarang
+        if self.kedalaman_fungsi == 0:
+            self.galat("'nonlocal' hanya bisa dipakai di dalam fungsi yang ditulis di dalam fungsi lain")
+        if self.kedalaman_fungsi == 1:
+            self.galat("'nonlocal' butuh fungsi pembungkus: fungsi ini tidak ditulis di dalam fungsi lain. "
+                       "Untuk variabel di luar semua fungsi, pakai 'global'")
+        self.maju()
+        nama = [self.harap_nama("setelah 'nonlocal'").nilai]
+        while self.adalah_op(","):
+            self.maju()
+            nama.append(self.harap_nama("setelah tanda ','").nilai)
+        self.akhir_baris()
+        return Nonlocal(nama, t.baris)
 
     def pernyataan_global(self):
         t = self.sekarang
@@ -409,7 +541,8 @@ class Parser:
     def pernyataan_satu_baris(self, nama):
         """Isi blok yang ditulis sesudah ':' di baris yang sama (hanya satu perintah sederhana)."""
         t = self.sekarang
-        if t.jenis == "KATA_KUNCI" and t.nilai in ("jika", "lain", "selama", "untuk", "fungsi", "coba"):
+        if (t.jenis == "KATA_KUNCI" and t.nilai in ("jika", "lain", "selama", "untuk", "fungsi", "coba")) \
+                or self.adalah_awal_kelas():
             self.galat(f"Pada penulisan satu baris, isi '{nama}' hanya boleh satu perintah sederhana. "
                        f"Tulis '{t.nilai}' di baris baru dengan indentasi")
         return self.pernyataan()
@@ -418,10 +551,12 @@ class Parser:
         """Membaca blok: ':' lalu satu perintah di baris yang sama, atau NEWLINE INDENT ... DEDENT."""
         if self.adalah_op("="):
             self.galat(f"Untuk membandingkan nilai di '{nama}' gunakan '==' "
-                       "(tanda '=' dipakai untuk mengisi variabel)")
+                       "(tanda '=' dipakai untuk mengisi variabel)",
+                       saran={"jenis": "ganti", "teks": "==", "judul": "Ganti '=' dengan '=='"})
         if not self.adalah_op(":"):
             self.galat(f"Kamu lupa menulis ':' di akhir baris '{nama}' "
-                       f"(ditemukan {deskripsi(self.sekarang)})")
+                       f"(ditemukan {deskripsi(self.sekarang)})",
+                       saran={"jenis": "sisip_titik_dua", "teks": ":", "judul": "Tambahkan ':'"})
         self.maju()
         if self.sekarang.jenis != "NEWLINE":  # satu baris: jika x > 5: cetak("besar")
             return [self.pernyataan_satu_baris(nama)]
@@ -495,12 +630,14 @@ class Parser:
                 break
         self.harap_op(")", "untuk menutup daftar parameter")
         loop_lama, self.kedalaman_loop = self.kedalaman_loop, 0
+        tangkap_lama, self.kedalaman_tangkap = self.kedalaman_tangkap, 0
         self.kedalaman_fungsi += 1
         try:
             badan = self.blok("fungsi")
         finally:
             self.kedalaman_fungsi -= 1
             self.kedalaman_loop = loop_lama
+            self.kedalaman_tangkap = tangkap_lama
         return Fungsi(nama.nilai, param, badan, awal.baris)
 
     # --- ekspresi (dari prioritas terendah ke tertinggi) -------------------
@@ -552,7 +689,7 @@ class Parser:
         kiri = self.ekspr_unari()
         while self.adalah_op("*", "/", "//", "%"):
             t = self.maju()
-            kiri = Biner(t.nilai, kiri, self.ekspr_unari(), t.baris)
+            kiri = Biner(t.nilai, kiri, self.ekspr_unari(), t.baris, t.kolom)
         return kiri
 
     def ekspr_unari(self):
@@ -639,7 +776,7 @@ class Parser:
             return self.bangun_interpolasi(t)
         if t.jenis == "NAMA":
             self.maju()
-            return Nama(t.nilai, t.baris)
+            return Nama(t.nilai, t.baris, t.kolom)
         if self.adalah_op("("):
             self.maju()
             ekspr = self.ekspresi()

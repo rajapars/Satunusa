@@ -1,0 +1,29 @@
+# Modul bawaan waktu dan berkas
+impor waktu
+impor berkas
+
+sekarang = waktu.sekarang()
+cetak(f"Hari ini {sekarang["nama_hari"]}, {sekarang["hari"]} {sekarang["nama_bulan"]} {sekarang["tahun"]}")
+cetak(f"Jam {waktu.jam()}")
+
+untuk tanggal dalam ["2026-12-25", "2027-01-01"]:
+    cetak(f"{tanggal} jatuh pada hari {waktu.nama_hari(tanggal)}")
+cetak(f"Natal ke Tahun Baru: {waktu.selisih_hari("2026-12-25", "2027-01-01")} hari")
+
+nama_berkas = "contoh_catatan.txt"
+berkas.tulis(nama_berkas, "baris satu\nbaris dua\n")
+berkas.tambah(nama_berkas, "baris tiga\n")
+untuk baris dalam berkas.baca_baris(nama_berkas):
+    cetak(f"- {baris}")
+cetak(f"Berkas ada: {berkas.ada(nama_berkas)}")
+berkas.hapus(nama_berkas)
+cetak(f"Setelah dihapus: {berkas.ada(nama_berkas)}")
+
+coba:
+    berkas.baca("tidak_ada.txt")
+tangkap KesalahanBerkas sebagai galat:
+    cetak(f"Gagal membaca: {galat}")
+
+mulai = waktu.stempel()
+waktu.tidur(0.2)
+cetak(f"Tidur sekitar {(waktu.stempel() - mulai).bulatkan(1)} detik")

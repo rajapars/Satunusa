@@ -1,0 +1,32 @@
+# Jenis kesalahan buatan sendiri: kelas turunan Kesalahan (atau jenis bawaan seperti KesalahanNilai)
+kelas KesalahanUmur(KesalahanNilai):
+    fungsi awal(diri, umur):
+        Kesalahan.awal(diri, f"Umur tidak valid: {umur}")
+        diri.umur = umur
+
+kelas KesalahanSaldo(Kesalahan):
+    fungsi awal(diri, kurang):
+        Kesalahan.awal(diri, f"Saldo kurang {kurang}")
+        diri.kurang = kurang
+
+fungsi daftar_siswa(umur):
+    jika umur < 0: lempar KesalahanUmur(umur)
+    kembalikan f"Siswa umur {umur}"
+
+fungsi tarik(saldo, jumlah):
+    jika jumlah > saldo: lempar KesalahanSaldo(jumlah - saldo)
+    kembalikan saldo - jumlah
+
+coba:
+    cetak(daftar_siswa(15))
+    cetak(daftar_siswa(-3))
+tangkap KesalahanNilai sebagai galat:    # KesalahanUmur adalah turunan KesalahanNilai, jadi ikut tertangkap
+    cetak(f"Ditangkap sebagai KesalahanNilai: {galat} (jenis asli: {galat.jenis}, umur: {galat.umur})")
+
+coba:
+    cetak(tarik(100, 30))
+    cetak(tarik(100, 250))
+tangkap KesalahanUmur:
+    cetak("tidak akan sampai sini")
+tangkap KesalahanSaldo sebagai galat:
+    cetak(f"Gagal: {galat}; kekurangan {galat.kurang}")

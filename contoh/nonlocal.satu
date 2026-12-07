@@ -1,0 +1,16 @@
+# nonlocal: fungsi dalam mengubah variabel milik fungsi pembungkusnya
+fungsi buat_penghitung(awal):
+    hitung = awal
+
+    fungsi naik():
+        nonlocal hitung
+        hitung += 1
+        kembalikan hitung
+
+    kembalikan naik
+
+a = buat_penghitung(0)
+b = buat_penghitung(100)
+cetak(a(), a(), a())
+cetak(b(), b())
+cetak(a())

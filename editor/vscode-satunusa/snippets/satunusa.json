@@ -1,0 +1,82 @@
+{
+  "Jika": {
+    "prefix": "jika",
+    "body": ["jika ${1:kondisi}:", "\t${0:lewati}"],
+    "description": "Percabangan jika"
+  },
+  "Jika / lain jika / lain": {
+    "prefix": "jikalain",
+    "body": ["jika ${1:kondisi}:", "\t${2:lewati}", "lain jika ${3:kondisi}:", "\t${4:lewati}", "lain:", "\t${0:lewati}"],
+    "description": "Percabangan lengkap"
+  },
+  "Selama": {
+    "prefix": "selama",
+    "body": ["selama ${1:kondisi}:", "\t${0:lewati}"],
+    "description": "Perulangan selama"
+  },
+  "Untuk": {
+    "prefix": "untuk",
+    "body": ["untuk ${1:item} dalam ${2:daftar}:", "\t${0:lewati}"],
+    "description": "Perulangan untuk"
+  },
+  "Untuk rentang": {
+    "prefix": "untukrentang",
+    "body": ["untuk ${1:i} dalam rentang(${2:10}):", "\t${0:lewati}"],
+    "description": "Perulangan dengan rentang"
+  },
+  "Fungsi": {
+    "prefix": "fungsi",
+    "body": ["fungsi ${1:nama}(${2:parameter}):", "\t${0:lewati}"],
+    "description": "Definisi fungsi"
+  },
+  "Kelas": {
+    "prefix": "kelas",
+    "body": ["kelas ${1:Nama}:", "\tfungsi awal(diri${2:, nama}):", "\t\t${0:lewati}"],
+    "description": "Definisi kelas dengan konstruktor awal"
+  },
+  "Kelas turunan": {
+    "prefix": "kelasturunan",
+    "body": ["kelas ${1:Anak}(${2:Induk}):", "\tfungsi awal(diri${3:, nama}):", "\t\t${2:Induk}.awal(diri${4:, nama})", "\t\t${0:lewati}"],
+    "description": "Kelas yang mewarisi kelas lain"
+  },
+  "Kelas kesalahan buatan": {
+    "prefix": "kelaskesalahan",
+    "body": ["kelas ${1:KesalahanKu}(${2:Kesalahan}):", "\tfungsi awal(diri${3:, nilai}):", "\t\tKesalahan.awal(diri, ${4:\"pesan\"})", "\t\t${0:lewati}"],
+    "description": "Jenis kesalahan buatan sendiri"
+  },
+  "Coba / tangkap": {
+    "prefix": "coba",
+    "body": ["coba:", "\t${1:lewati}", "tangkap ${2:Kesalahan} sebagai ${3:galat}:", "\tcetak(${3:galat})"],
+    "description": "Penanganan error"
+  },
+  "Coba / tangkap / akhirnya": {
+    "prefix": "cobaakhirnya",
+    "body": ["coba:", "\t${1:lewati}", "tangkap ${2:Kesalahan} sebagai ${3:galat}:", "\tcetak(${3:galat})", "akhirnya:", "\t${0:lewati}"],
+    "description": "Penanganan error dengan akhirnya"
+  },
+  "Lempar": {
+    "prefix": "lempar",
+    "body": ["lempar ${1:KesalahanNilai}(\"${2:pesan}\")"],
+    "description": "Melempar kesalahan"
+  },
+  "Impor": {
+    "prefix": "impor",
+    "body": ["impor ${1:matematika}"],
+    "description": "Mengimpor modul"
+  },
+  "Dari impor": {
+    "prefix": "dari",
+    "body": ["dari ${1:matematika} impor ${2:akar}"],
+    "description": "Mengimpor nama tertentu dari modul"
+  },
+  "Cetak": {
+    "prefix": "cetak",
+    "body": ["cetak(${1:nilai})"],
+    "description": "Mencetak nilai"
+  },
+  "Cetak teks f": {
+    "prefix": "cetakf",
+    "body": ["cetak(f\"${1:teks} {${2:nilai}}\")"],
+    "description": "Mencetak teks f dengan interpolasi"
+  }
+}

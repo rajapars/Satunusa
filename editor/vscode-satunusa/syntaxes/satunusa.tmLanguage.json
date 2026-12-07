@@ -1,0 +1,346 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Satunusa",
+  "scopeName": "source.satunusa",
+  "fileTypes": [
+    "satu"
+  ],
+  "patterns": [
+    {
+      "include": "#komentar"
+    },
+    {
+      "include": "#fstring"
+    },
+    {
+      "include": "#string"
+    },
+    {
+      "include": "#definisi_kelas"
+    },
+    {
+      "include": "#definisi_fungsi_khusus"
+    },
+    {
+      "include": "#definisi_fungsi"
+    },
+    {
+      "include": "#impor"
+    },
+    {
+      "include": "#konstanta"
+    },
+    {
+      "include": "#angka"
+    },
+    {
+      "include": "#kata_kunci"
+    },
+    {
+      "include": "#diri"
+    },
+    {
+      "include": "#bawaan"
+    },
+    {
+      "include": "#kesalahan"
+    },
+    {
+      "include": "#panggilan_anggota"
+    },
+    {
+      "include": "#anggota"
+    },
+    {
+      "include": "#panggilan"
+    },
+    {
+      "include": "#operator"
+    }
+  ],
+  "repository": {
+    "komentar": {
+      "name": "comment.line.number-sign.satunusa",
+      "match": "#.*$"
+    },
+    "escape": {
+      "name": "constant.character.escape.satunusa",
+      "match": "\\\\."
+    },
+    "kurawal_ganda": {
+      "name": "constant.character.escape.satunusa",
+      "match": "\\{\\{|\\}\\}"
+    },
+    "string": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.satunusa",
+          "begin": "\"",
+          "end": "(\")|$",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.satunusa"
+            }
+          },
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.string.end.satunusa"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escape"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.satunusa",
+          "begin": "'",
+          "end": "(')|$",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.satunusa"
+            }
+          },
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.string.end.satunusa"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escape"
+            }
+          ]
+        }
+      ]
+    },
+    "fstring": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.interpolated.satunusa",
+          "begin": "\\b(f)(\")",
+          "end": "(\")|$",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.satunusa"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.satunusa"
+            }
+          },
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.string.end.satunusa"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escape"
+            },
+            {
+              "include": "#kurawal_ganda"
+            },
+            {
+              "include": "#interpolasi"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.interpolated.satunusa",
+          "begin": "\\b(f)(')",
+          "end": "(')|$",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.satunusa"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.satunusa"
+            }
+          },
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.string.end.satunusa"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escape"
+            },
+            {
+              "include": "#kurawal_ganda"
+            },
+            {
+              "include": "#interpolasi"
+            }
+          ]
+        }
+      ]
+    },
+    "interpolasi": {
+      "name": "meta.interpolation.satunusa",
+      "begin": "\\{",
+      "end": "\\}|$",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.interpolation.begin.satunusa"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.interpolation.end.satunusa"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#kurung_kurawal"
+        },
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "kurung_kurawal": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "definisi_kelas": {
+      "match": "\\b(kelas)\\s+([^\\W\\d]\\w*)(?:\\s*(\\()\\s*([^\\W\\d]\\w*)\\s*(\\)))?",
+      "captures": {
+        "1": {
+          "name": "storage.type.class.satunusa"
+        },
+        "2": {
+          "name": "entity.name.type.class.satunusa"
+        },
+        "4": {
+          "name": "entity.other.inherited-class.satunusa"
+        }
+      }
+    },
+    "definisi_fungsi_khusus": {
+      "match": "\\b(fungsi)\\s+(ambil_item|awal|bagi|bagi_bulat|bagi_bulat_kanan|bagi_kanan|berisi|besar_sama|isi_item|iterasi|kali|kali_kanan|ke_teks|kecil_sama|kurang|kurang_kanan|lebih_besar|lebih_kecil|negatif|pangkat|pangkat_kanan|sama|sisa|sisa_kanan|tambah|tambah_kanan)\\b",
+      "captures": {
+        "1": {
+          "name": "storage.type.function.satunusa"
+        },
+        "2": {
+          "name": "support.function.magic.satunusa"
+        }
+      }
+    },
+    "definisi_fungsi": {
+      "match": "\\b(fungsi)\\s+([^\\W\\d]\\w*)",
+      "captures": {
+        "1": {
+          "name": "storage.type.function.satunusa"
+        },
+        "2": {
+          "name": "entity.name.function.satunusa"
+        }
+      }
+    },
+    "impor": {
+      "match": "^(\\s*)(impor|dari)\\s+([^\\W\\d]\\w*)",
+      "captures": {
+        "2": {
+          "name": "keyword.control.import.satunusa"
+        },
+        "3": {
+          "name": "entity.name.namespace.satunusa"
+        }
+      }
+    },
+    "konstanta": {
+      "name": "constant.language.satunusa",
+      "match": "\\b(?:Benar|Kosong|Salah)\\b"
+    },
+    "angka": {
+      "name": "constant.numeric.satunusa",
+      "match": "\\b\\d+(?:\\.\\d+)?\\b"
+    },
+    "kata_kunci": {
+      "patterns": [
+        {
+          "name": "keyword.control.satunusa",
+          "match": "\\b(?:akhirnya|coba|hentikan|jika|kembalikan|lain|lanjutkan|lempar|lewati|sebagai|selama|tangkap|untuk)\\b"
+        },
+        {
+          "name": "keyword.operator.logical.satunusa",
+          "match": "\\b(?:atau|bukan|dalam|dan)\\b"
+        },
+        {
+          "name": "keyword.control.import.satunusa",
+          "match": "\\b(?:dari|impor)\\b"
+        },
+        {
+          "name": "storage.modifier.satunusa",
+          "match": "\\b(?:global|nonlocal)\\b"
+        },
+        {
+          "name": "storage.type.function.satunusa",
+          "match": "\\b(?:fungsi)\\b"
+        }
+      ]
+    },
+    "diri": {
+      "name": "variable.language.self.satunusa",
+      "match": "\\bdiri\\b"
+    },
+    "bawaan": {
+      "name": "support.function.builtin.satunusa",
+      "match": "\\b(?:adalah|bulat|cetak|desimal|jenis|maksimum|masukan|minimum|rentang|teks)\\b"
+    },
+    "kesalahan": {
+      "name": "support.class.exception.satunusa",
+      "match": "\\b(?:Kesalahan|KesalahanBerkas|KesalahanIndeks|KesalahanKunci|KesalahanMasukan|KesalahanModul|KesalahanNama|KesalahanNilai|KesalahanNol|KesalahanRekursi|KesalahanTipe)\\b"
+    },
+    "panggilan_anggota": {
+      "match": "(\\.)\\s*([^\\W\\d]\\w*)(?=\\s*\\()",
+      "captures": {
+        "1": {
+          "name": "punctuation.accessor.satunusa"
+        },
+        "2": {
+          "name": "entity.name.function.member.satunusa"
+        }
+      }
+    },
+    "anggota": {
+      "match": "(\\.)\\s*([^\\W\\d]\\w*)",
+      "captures": {
+        "1": {
+          "name": "punctuation.accessor.satunusa"
+        },
+        "2": {
+          "name": "variable.other.property.satunusa"
+        }
+      }
+    },
+    "panggilan": {
+      "name": "entity.name.function.call.satunusa",
+      "match": "\\b[^\\W\\d]\\w*(?=\\s*\\()"
+    },
+    "operator": {
+      "patterns": [
+        {
+          "name": "keyword.operator.comparison.satunusa",
+          "match": "==|!=|<=|>=|<|>"
+        },
+        {
+          "name": "keyword.operator.assignment.satunusa",
+          "match": "[+\\-*/]=|="
+        },
+        {
+          "name": "keyword.operator.arithmetic.satunusa",
+          "match": "\\*\\*|//|[+\\-*/%]"
+        }
+      ]
+    }
+  }
+}

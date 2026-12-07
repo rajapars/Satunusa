@@ -1,0 +1,41 @@
+# Operator khusus untuk objek: tulis method dengan nama tertentu di kelas
+kelas Vektor:
+    fungsi awal(diri, x, y):
+        diri.x = x
+        diri.y = y
+
+    fungsi tambah(diri, lawan):
+        kembalikan Vektor(diri.x + lawan.x, diri.y + lawan.y)
+
+    fungsi kali(diri, k):
+        kembalikan Vektor(diri.x * k, diri.y * k)
+
+    fungsi kali_kanan(diri, k):
+        kembalikan diri * k
+
+    fungsi negatif(diri):
+        kembalikan diri * -1
+
+    fungsi sama(diri, lawan):
+        kembalikan adalah(lawan, Vektor) dan diri.x == lawan.x dan diri.y == lawan.y
+
+    fungsi panjang2(diri):
+        kembalikan diri.x ** 2 + diri.y ** 2
+
+    fungsi lebih_kecil(diri, lawan):
+        kembalikan diri.panjang2() < lawan.panjang2()
+
+    fungsi ke_teks(diri):
+        kembalikan f"({diri.x}, {diri.y})"
+
+a = Vektor(1, 2)
+b = Vektor(3, 4)
+cetak(f"a + b = {a + b}")
+cetak(f"a * 3 = {a * 3}, 3 * a = {3 * a}")
+cetak(f"-a = {-a}")
+cetak(f"a == Vektor(1, 2): {a == Vektor(1, 2)}")
+cetak(f"a < b: {a < b}")
+
+kumpulan = [b, a, Vektor(0, 1)]
+kumpulan.urutkan()
+cetak(f"Terurut: {kumpulan}")
